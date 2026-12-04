@@ -1,0 +1,278 @@
+// Texas Belles Home Run Derby - the ballpark: field, fence, bleachers + crowd, scoreboard with the big bell,
+// light towers, night sky, and the shared particle system (fireworks, ball trail, dust).
+// World: home plate at the origin, pitcher toward -z, first base toward +x. Units are feet.
+(function () {
+  'use strict';
+  const BD = window.BD, THREE = window.THREE, V3 = THREE.Vector3;
+  const FENCE_R = 200, FENCE_H = 6, MINT = 0x44eebb;
+  const S = BD.Stadium = { FENCE_R: FENCE_R, FENCE_H: FENCE_H, BELL: new V3(0, 51, -234), BELL_R: 8.5, cheerT: 0 };
+  let scene, board, boardCtx, boardTex, bellG, bellSwing = 0, bellT = 0, crowd, crowdData = [], glows = [], aura = [], logoImg = null;
+  const dummy = new THREE.Object3D();
+
+  function tex(c, repeat) { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
+  function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  function groundTexture() {
+    const N = 2048, c = cv(N, N), g = c.getContext('2d'), k = N / 600;
+    const X = function (x) { return (x + 300) * k; }, Z = function (z) { return (z + 420) * k; };
+    g.fillStyle = '#1c6b36'; g.fillRect(0, 0, N, N);
+    // mowing stripes fanning out from home plate
+    g.save(); g.translate(X(0), Z(0));
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)';
+      g.beginPath(); g.arc(0, 0, (i + 1) * 14 * k, 0, Math.PI * 2); g.arc(0, 0, i * 14 * k, 0, Math.PI * 2, true); g.fill();
+    }
+    g.restore();
+    const dirt = '#a8744a';
+    // warning track
+    g.strokeStyle = dirt; g.lineWidth = 13 * k; g.beginPath(); g.arc(X(0), Z(0), (FENCE_R - 6.5) * k, -Math.PI * 0.78, -Math.PI * 0.22); g.stroke();
+    // skinned infield
+    g.fillStyle = dirt;
+    g.beginPath(); g.arc(X(0), Z(-42), 66 * k, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(X(0), Z(0), 16 * k, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.06)';
+    for (let i = 0; i < 900; i++) g.fillRect(X(-70 + Math.random() * 140), Z(-110 + Math.random() * 128), 2, 2);
+    // lines
+    g.strokeStyle = '#f4f4f0'; g.lineWidth = 0.55 * k; g.lineCap = 'butt';
+    g.beginPath(); g.moveTo(X(0), Z(0)); g.lineTo(X(-141.4), Z(-141.4)); g.moveTo(X(0), Z(0)); g.lineTo(X(141.4), Z(-141.4)); g.stroke();
+    g.lineWidth = 0.35 * k; g.beginPath(); g.arc(X(0), Z(-43), 8 * k, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffffff';
+    [[42.43, -42.43], [-42.43, -42.43], [0, -84.85]].forEach(function (b) { g.save(); g.translate(X(b[0]), Z(b[1])); g.rotate(Math.PI / 4); g.fillRect(-1.1 * k, -1.1 * k, 2.2 * k, 2.2 * k); g.restore(); });
+    g.fillRect(X(-1), Z(-43.25), 2 * k, 0.5 * k);
+    return tex(c);
+  }
+  function plateTexture() { // crisp close-up around home plate
+    const N = 1024, c = cv(N, N), g = c.getContext('2d'), k = N / 40;
+    const X = function (x) { return (x + 20) * k; }, Z = function (z) { return (z + 20) * k; };
+    const gr = g.createRadialGradient(N / 2, N / 2, N * 0.3, N / 2, N / 2, N * 0.5);
+    gr.addColorStop(0, 'rgba(168,116,74,1)'); gr.addColorStop(0.75, 'rgba(168,116,74,1)'); gr.addColorStop(1, 'rgba(168,116,74,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, N, N);
+    g.fillStyle = 'rgba(0,0,0,0.05)';
+    for (let i = 0; i < 2600; i++) { const a = Math.random() * 6.28, r = Math.random() * 15; g.fillRect(X(Math.cos(a) * r), Z(Math.sin(a) * r), 2 + Math.random() * 3, 2); }
+    g.strokeStyle = '#f6f6f2'; g.lineWidth = 0.28 * k;
+    [-1, 1].forEach(function (s) { g.strokeRect(X(s > 0 ? 1.2 : -4.2), Z(-4), 3 * k, 7 * k); });
+    g.beginPath(); g.moveTo(X(0.9), Z(-0.9)); g.lineTo(X(15), Z(-15)); g.moveTo(X(-0.9), Z(-0.9)); g.lineTo(X(-15), Z(-15)); g.stroke();
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 0.08 * k;
+    g.beginPath(); g.moveTo(X(-0.71), Z(-0.71)); g.lineTo(X(0.71), Z(-0.71)); g.lineTo(X(0.71), Z(0)); g.lineTo(X(0), Z(0.71)); g.lineTo(X(-0.71), Z(0)); g.closePath(); g.fill(); g.stroke();
+    return tex(c);
+  }
+  function fenceTexture() {
+    const c = cv(1024, 64), g = c.getContext('2d');
+    g.fillStyle = '#26282b'; g.fillRect(0, 0, 1024, 64);
+    g.fillStyle = '#44eebb'; g.fillRect(0, 0, 1024, 6);
+    g.font = 'bold 36px ' + BD.FONT; g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.fillStyle = '#ffffff'; g.fillText('TEXAS', 150, 37); g.fillStyle = '#44eebb'; g.fillText('BELLES', 290, 37);
+    g.fillStyle = '#ffe14d'; g.fillText('200', 512, 37);
+    g.fillStyle = '#ffffff'; g.fillText('HEART', 700, 37); g.fillStyle = '#44eebb'; g.fillText('HUSTLE', 860, 37);
+    g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(420, 35, 13, 0, 6.3); g.arc(604, 35, 13, 0, 6.3); g.arc(980, 35, 13, 0, 6.3); g.arc(40, 35, 13, 0, 6.3); g.fill();
+    const t = tex(c, true); t.repeat.set(-5, 1); return t;
+  }
+  function glowTexture(inner, outer) {
+    const c = cv(128, 128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gr.addColorStop(0, inner); gr.addColorStop(0.25, outer); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return tex(c);
+  }
+  function swirlTexture() { // teal smoke swirl, like the team graphics
+    const N = 512, c = cv(N, N), g = c.getContext('2d');
+    g.translate(N / 2, N / 2); g.lineCap = 'round';
+    for (let i = 0; i < 46; i++) {
+      const a0 = Math.random() * 6.28, r0 = 30 + Math.random() * 150, len = 1 + Math.random() * 2.4;
+      g.strokeStyle = 'rgba(68,238,187,' + (0.03 + Math.random() * 0.07) + ')'; g.lineWidth = 6 + Math.random() * 26;
+      g.beginPath();
+      for (let k = 0; k <= 24; k++) { const a = a0 + len * k / 24, r = r0 + k * 2.4; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (k) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    }
+    const gr = g.createRadialGradient(0, 0, N * 0.3, 0, 0, N * 0.5);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(-N / 2, -N / 2, N, N);
+    return tex(c);
+  }
+  BD.swirlTexture = swirlTexture; BD.glowTexture = glowTexture;
+
+  function drawBoard(st) {
+    const g = boardCtx, W = 1024, H = 448;
+    g.fillStyle = '#0b0f11'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#44eebb'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
+    if (logoImg && logoImg.complete && logoImg.naturalWidth) g.drawImage(logoImg, 30, 44, 350, 350 / BD.LOGO.whiteAspect);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const fit = function (s, x, y, size, maxW, col) { g.font = 'bold ' + size + 'px ' + BD.FONT; const w = g.measureText(s).width; g.save(); g.translate(x, y); if (w > maxW) g.scale(maxW / w, 1); g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); };
+    if (st.flash) {
+      fit(st.flash, 410, 190, 150, 580, '#44eebb');
+      fit(st.flash2 || '', 410, 330, 120, 580, '#ffffff');
+    } else {
+      fit(st.top || 'HOME RUN DERBY', 410, 84, 52, 580, '#44eebb');
+      fit(st.name || 'TEXAS BELLES', 410, 190, 112, 580, '#ffffff');
+      fit(st.sub || '', 410, 250, 44, 580, '#9fb3ad');
+      g.fillStyle = '#16201f'; g.fillRect(410, 280, 580, 130);
+      const cell = function (label, val, x) { fit(label, x, 318, 30, 170, '#44eebb'); fit(val, x, 396, 76, 170, '#ffe14d'); };
+      cell('HOME RUNS', String(st.hr || 0), 430); cell('LAST', st.last ? st.last + ' FT' : '---', 620); cell('LONGEST', st.long ? st.long + ' FT' : '---', 810);
+    }
+    boardTex.needsUpdate = true;
+  }
+  S.setBoard = function (st) { S.boardState = st; if (boardCtx) drawBoard(st); };
+
+  // ---------- particles ----------
+  // Two pools: small sparks (ball trail, dust) and big ones (fireworks), since one Points object has one size.
+  function Pool(max, size) {
+    const q = this;
+    q.max = max; q.size = size; q.head = 0;
+    q.pp = new Float32Array(max * 3); q.pc = new Float32Array(max * 3); q.pv = new Float32Array(max * 3); q.col = new Float32Array(max * 3);
+    q.pl = new Float32Array(max); q.pm = new Float32Array(max); q.pg = new Float32Array(max);
+    for (let i = 0; i < max; i++) q.pp[i * 3 + 1] = -999;
+  }
+  Pool.prototype.emit = function (x, y, z, vx, vy, vz, r, g, b, life, grav) {
+    const q = this, i = q.head, j = i * 3; q.head = (q.head + 1) % q.max;
+    q.pp[j] = x; q.pp[j + 1] = y; q.pp[j + 2] = z; q.pv[j] = vx; q.pv[j + 1] = vy; q.pv[j + 2] = vz;
+    q.col[j] = r; q.col[j + 1] = g; q.col[j + 2] = b; q.pl[i] = life; q.pm[i] = life; q.pg[i] = grav === undefined ? 12 : grav;
+  };
+  Pool.prototype.build = function (map) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pp, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.pc, 3));
+    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: this.size, map: map, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+    this.points.frustumCulled = false;
+    return this.points;
+  };
+  Pool.prototype.update = function (dt) {
+    const q = this, dr = Math.exp(-dt * 0.9);
+    for (let i = 0; i < q.max; i++) {
+      if (q.pl[i] <= 0) continue;
+      q.pl[i] -= dt;
+      const j = i * 3;
+      if (q.pl[i] <= 0) { q.pp[j + 1] = -999; q.pc[j] = q.pc[j + 1] = q.pc[j + 2] = 0; continue; }
+      q.pv[j + 1] -= q.pg[i] * dt; q.pv[j] *= dr; q.pv[j + 1] *= dr; q.pv[j + 2] *= dr;
+      q.pp[j] += q.pv[j] * dt; q.pp[j + 1] += q.pv[j + 1] * dt; q.pp[j + 2] += q.pv[j + 2] * dt;
+      const f = Math.min(1, q.pl[i] / q.pm[i] * 1.8);
+      q.pc[j] = q.col[j] * f; q.pc[j + 1] = q.col[j + 1] * f; q.pc[j + 2] = q.col[j + 2] * f;
+    }
+    q.points.geometry.attributes.position.needsUpdate = true; q.points.geometry.attributes.color.needsUpdate = true;
+  };
+  const sparks = new Pool(1400, 2.2), big = new Pool(1600, 6.5);
+  S.emit = function (x, y, z, vx, vy, vz, r, g, b, life, grav) { sparks.emit(x, y, z, vx, vy, vz, r, g, b, life, grav); };
+  const FW = [[0.27, 0.93, 0.73], [1, 1, 1], [1, 0.88, 0.3], [0.5, 1, 0.9]];
+  S.burst = function (x, y, z, n, speed, col) {
+    const one = col || FW[(Math.random() * FW.length) | 0];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, e = Math.acos(Math.random() * 2 - 1), sp = speed * (0.75 + Math.random() * 0.25), c = Math.random() < 0.25 ? FW[1] : one;
+      big.emit(x, y, z, Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp, c[0], c[1], c[2], 1.3 + Math.random() * 0.9, 9);
+    }
+  };
+  let fwQueue = [];
+  S.fireworks = function (count, cx) {
+    const spread = cx === undefined ? 300 : 170;
+    for (let i = 0; i < count; i++) fwQueue.push({ t: i * 0.28 + Math.random() * 0.15, x: (cx || 0) * 0.8 + (Math.random() - 0.5) * spread, y: 46 + Math.random() * 44, z: -245 - Math.random() * 50 });
+  };
+
+  S.build = function (sc) {
+    scene = sc;
+    // sky
+    const skyC = cv(16, 256), sg = skyC.getContext('2d'), gr = sg.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#03060c'); gr.addColorStop(0.45, '#071319'); gr.addColorStop(0.5, '#0d3a36'); gr.addColorStop(0.53, '#061013'); gr.addColorStop(1, '#030607');
+    sg.fillStyle = gr; sg.fillRect(0, 0, 16, 256);
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 24, 16), new THREE.MeshBasicMaterial({ map: tex(skyC), side: THREE.BackSide, fog: false, depthWrite: false })));
+    const sp = [];
+    for (let i = 0; i < 420; i++) { const a = Math.random() * 6.283, e = 0.12 + Math.random() * 1.4; sp.push(Math.cos(a) * Math.cos(e) * 1300, Math.sin(e) * 1300, Math.sin(a) * Math.cos(e) * 1300); }
+    const stg = new THREE.BufferGeometry(); stg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    scene.add(new THREE.Points(stg, new THREE.PointsMaterial({ color: 0xcfeee6, size: 2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false })));
+    const swT = swirlTexture();
+    [[0, 95, -420, 520, 0.9], [-260, 60, -330, 300, 0.5], [270, 70, -340, 320, 0.5]].forEach(function (a, i) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: swT, transparent: true, opacity: a[4], blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      m.position.set(a[0], a[1], a[2]); m.scale.setScalar(a[3]); m.lookAt(0, 20, 0); scene.add(m); aura.push({ m: m, sp: (i % 2 ? -1 : 1) * (0.03 + i * 0.01) });
+    });
+
+    // field
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ map: groundTexture() }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -120); scene.add(ground);
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshBasicMaterial({ color: 0x0b1f17 }));
+    far.rotation.x = -Math.PI / 2; far.position.y = -0.2; scene.add(far);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ map: plateTexture(), transparent: true, depthWrite: false }));
+    plate.rotation.x = -Math.PI / 2; plate.position.y = 0.02; plate.renderOrder = 1; scene.add(plate);
+
+    // outfield fence + rail + foul poles
+    const arc0 = Math.PI * 0.75, arcL = Math.PI * 0.5;
+    const fence = new THREE.Mesh(new THREE.CylinderGeometry(FENCE_R, FENCE_R, FENCE_H, 72, 1, true, arc0, arcL), new THREE.MeshBasicMaterial({ map: fenceTexture(), side: THREE.DoubleSide }));
+    fence.position.y = FENCE_H / 2; scene.add(fence);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(FENCE_R, FENCE_R, 0.5, 72, 1, true, arc0, arcL), new THREE.MeshBasicMaterial({ color: MINT, side: THREE.DoubleSide }));
+    rail.position.y = FENCE_H + 0.25; scene.add(rail);
+    [-1, 1].forEach(function (k) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 34, 8), new THREE.MeshBasicMaterial({ color: 0xffe14d }));
+      pole.position.set(k * 141.4, 17, -141.4); scene.add(pole);
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(210, FENCE_H), new THREE.MeshBasicMaterial({ color: 0x26282b, side: THREE.DoubleSide }));
+      wall.position.set(k * (141.4 - 46), FENCE_H / 2, -141.4 + 95); wall.rotation.y = k * -1.12; scene.add(wall);
+    });
+
+    // bleachers and crowd, either side of the scoreboard
+    const standMat = new THREE.MeshLambertMaterial({ color: 0x3a3f45, side: THREE.DoubleSide });
+    const cols = [0x44eebb, 0xffffff, 0x353535, 0x44eebb, 0xf2f2f2, 0xffd166, 0xff8fab, 0x7fd8ff, 0x2a2d31];
+    const places = [];
+    [[Math.PI - 0.76, 0.6], [Math.PI + 0.16, 0.6]].forEach(function (a) {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(247, 208, 19.5, 40, 1, true, a[0], a[1]), standMat);
+      st.position.y = FENCE_H + 9.75; scene.add(st);
+      for (let row = 0; row < 9; row++) {
+        const r = 211 + row * 4, n = Math.floor(r * a[1] / 2.5);
+        for (let i = 0; i < n; i++) if (Math.random() < 0.86) { const th = a[0] + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * a[1]; places.push([Math.sin(th) * r, FENCE_H + (r - 208) * 0.5 + 1.2, Math.cos(th) * r]); }
+      }
+    });
+    crowd = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), places.length);
+    const cc = new THREE.Color();
+    places.forEach(function (p, i) { crowdData.push({ x: p[0], y: p[1], z: p[2], ph: Math.random() * 6.28, sp: 6 + Math.random() * 5 }); crowd.setColorAt(i, cc.setHex(cols[(Math.random() * cols.length) | 0])); });
+    scene.add(crowd); S.cheerT = 0.01;
+
+    // scoreboard + the Belles bell
+    const bc = cv(1024, 448); boardCtx = bc.getContext('2d'); boardTex = tex(bc);
+    const dk = new THREE.MeshLambertMaterial({ color: 0x1b1d20 });
+    board = new THREE.Mesh(new THREE.BoxGeometry(66, 29, 3), [dk, dk, dk, dk, new THREE.MeshBasicMaterial({ map: boardTex, fog: false }), dk]);
+    board.position.set(0, 26, -236); scene.add(board);
+    [-26, 26].forEach(function (x) { const leg = new THREE.Mesh(new THREE.BoxGeometry(3, 14, 3), dk); leg.position.set(x, 6, -236); scene.add(leg); });
+    [-10.5, 10.5].forEach(function (x) { const post = new THREE.Mesh(new THREE.BoxGeometry(1.4, 22, 1.4), dk); post.position.set(x, 51, -236); scene.add(post); });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 1.8), dk); beam.position.set(0, 62, -236); scene.add(beam);
+    bellG = new THREE.Group(); bellG.position.set(0, 61, -235);
+    const prof = [[0.6, 0], [1.6, -0.4], [3.6, -1.8], [5.0, -5], [5.9, -9.5], [7.4, -12.8], [8.3, -14], [8.1, -14.6], [7.2, -14.3]].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
+    const gold = new THREE.MeshLambertMaterial({ color: 0xf6c84c, emissive: 0x6b4a0c, side: THREE.DoubleSide });
+    bellG.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), gold));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.45, 8, 28), new THREE.MeshBasicMaterial({ color: MINT })); band.rotation.x = Math.PI / 2; band.position.y = -11.2; bellG.add(band);
+    const clap = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), new THREE.MeshLambertMaterial({ color: 0x8a6a1c })); clap.position.y = -14.2; bellG.add(clap);
+    scene.add(bellG);
+
+    // light towers
+    const gT = glowTexture('rgba(255,255,255,1)', 'rgba(190,255,235,0.55)');
+    [[-112, -232], [112, -232], [-208, -118], [208, -118]].forEach(function (p) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.6, 96, 8), dk); pole.position.set(p[0], 48, p[1]); scene.add(pole);
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 2), new THREE.MeshBasicMaterial({ color: 0xf4fffb, fog: false })); rack.position.set(p[0], 98, p[1]); rack.lookAt(0, 0, -90); scene.add(rack);
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: gT, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+      gl.position.set(p[0], 98, p[1]); gl.scale.setScalar(120); scene.add(gl); glows.push(gl);
+    });
+
+    // particles
+    const dot = glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.5)');
+    scene.add(sparks.build(dot)); scene.add(big.build(dot));
+
+    logoImg = new Image(); logoImg.onload = function () { drawBoard(S.boardState || {}); }; logoImg.src = BD.LOGO.white;
+    drawBoard(S.boardState || {});
+  };
+
+  S.ringBell = function () { bellSwing = 0.5; bellT = 0; };
+  S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
+
+  S.update = function (dt, time) {
+    // crowd bounces while cheering
+    if (S.cheerT > 0) {
+      S.cheerT -= dt;
+      const amp = Math.min(1, Math.max(0, S.cheerT)) * 1.6;
+      for (let i = 0; i < crowdData.length; i++) {
+        const c = crowdData[i];
+        dummy.position.set(c.x, c.y + Math.abs(Math.sin(time * c.sp + c.ph)) * amp, c.z); dummy.scale.set(1.05, 1.5, 1.05); dummy.updateMatrix();
+        crowd.setMatrixAt(i, dummy.matrix);
+      }
+      crowd.instanceMatrix.needsUpdate = true;
+    }
+    if (bellSwing > 0.002) { bellT += dt; bellSwing *= Math.exp(-dt * 0.9); bellG.rotation.z = Math.sin(bellT * 5.5) * bellSwing; }
+    for (let i = 0; i < aura.length; i++) aura[i].m.rotation.z += aura[i].sp * dt;
+    for (let i = 0; i < glows.length; i++) glows[i].scale.setScalar(118 + Math.sin(time * 3 + i) * 4);
+    for (let i = fwQueue.length - 1; i >= 0; i--) {
+      const f = fwQueue[i]; f.t -= dt;
+      if (f.t <= 0) { S.burst(f.x, f.y, f.z, 100, 40); BD.Audio.boom(0); fwQueue.splice(i, 1); }
+    }
+    sparks.update(dt); big.update(dt);
+  };
+})();
