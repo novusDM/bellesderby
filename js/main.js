@@ -22,9 +22,10 @@
     try { r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return; }
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setPixelRatio(1); r.setSize(240, 240, false);
     const sc = new THREE.Scene(); addLights(sc);
-    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0.5, 4.4, 4.3); cam.lookAt(-0.05, 4.2, 0);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     BD.ROSTER.forEach(function (p) {
-      const av = new BD.Avatar(p, { helmet: false });
+      const av = new BD.Avatar(p, { helmet: false }), h = av.H * (1 - 0.045 * av.bow), k = av.left ? -1 : 1;
+      cam.position.set(0.5 * h * k, 4.4 * h, 4.3 * h); cam.lookAt(-0.05 * h * k, 4.2 * h, 0); // frame the head whatever her height
       av.shadow.visible = false; sc.add(av.root);
       for (let i = 0; i < 45; i++) av.updateShowcase(1 / 60);
       r.render(sc, cam);
@@ -40,12 +41,13 @@
     scene.add(show.root);
   }
   BD.onPickPlayer = function () { if (mode === 'select') buildShow(); };
+  BD.getShow = function () { return show; }; // test hook
 
   function setMode(m) {
     const from = mode;
     mode = BD.mode = m;
     UI.show('title', m === 'title'); UI.show('select', m === 'select'); UI.show('hud', m === 'game' || m === 'pause'); UI.show('pause', m === 'pause'); UI.show('result', m === 'result');
-    if (m === 'title' || m === 'select') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: 'SOFTBALL  •  HEART  •  HUSTLE  •  VICTORY' }); }
+    if (m === 'title' || m === 'select') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: "BOMB DROPPIN' BELLES!" }); }
     if (m === 'select') buildShow(); else if (show) { show.dispose(); show = null; }
     if (m !== 'select') camera.clearViewOffset();
     if (m === 'game' && from !== 'pause') G.start(UI.sel.player, UI.sel.diff, UI.sel.uniform);
@@ -188,7 +190,8 @@
       show.root.rotation.y += dt * 0.55;
       show.updateShowcase(dt);
       const st = $('stage').getBoundingClientRect(), w = innerWidth, h = innerHeight, fov = 30, tanH = Math.tan(fov * Math.PI / 360);
-      const D = Math.max(7.4 * h / (Math.max(60, st.height) * 2 * tanH), 4.4 * h / (Math.max(60, st.width) * 2 * tanH));
+      const tall = Math.max(1, show.H);
+      const D = Math.max(7.4 * tall * h / (Math.max(60, st.height) * 2 * tanH), 4.4 * h / (Math.max(60, st.width) * 2 * tanH));
       camera.fov = fov; camera.position.set(0, 3.25, D); camera.lookAt(0, 2.95, 0);
       camera.setViewOffset(w, h, w / 2 - (st.left + st.width / 2), h / 2 - (st.top + st.height / 2), w, h);
     } else {

@@ -63,7 +63,7 @@
     g.font = 'bold 36px ' + BD.FONT; g.textBaseline = 'middle'; g.textAlign = 'center';
     g.fillStyle = '#ffffff'; g.fillText('TEXAS', 150, 37); g.fillStyle = '#44eebb'; g.fillText('BELLES', 290, 37);
     g.fillStyle = '#ffe14d'; g.fillText('200', 512, 37);
-    g.fillStyle = '#ffffff'; g.fillText('HEART', 700, 37); g.fillStyle = '#44eebb'; g.fillText('HUSTLE', 860, 37);
+    g.fillStyle = '#ffffff'; g.fillText('BOMB', 690, 37); g.fillStyle = '#44eebb'; g.fillText("DROPPIN'", 850, 37);
     g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(420, 35, 13, 0, 6.3); g.arc(604, 35, 13, 0, 6.3); g.arc(980, 35, 13, 0, 6.3); g.arc(40, 35, 13, 0, 6.3); g.fill();
     const t = tex(c, true); t.repeat.set(-5, 1); return t;
   }
@@ -252,6 +252,22 @@
   };
 
   S.ringBell = function () { bellSwing = 0.5; bellT = 0; };
+  // Pickles from the sky (Trinity's 850-footer). They keep coming until the rain is switched off.
+  const PK = 110, pk = [];
+  let pickles = null, raining = false, pkLive = 0;
+  S.pickleRain = function (on) {
+    if (on && !pickles) {
+      pickles = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.75, 2.6, 4, 10), new THREE.MeshLambertMaterial({ color: 0x6a9a2d, emissive: 0x24380c }), PK);
+      pickles.frustumCulled = false; scene.add(pickles);
+      for (let i = 0; i < PK; i++) pk.push({ x: 0, y: -50, z: 0, v: 0, a: 0, b: 0, sa: 0, sb: 0, on: false });
+    }
+    if (on && !raining) for (let i = 0; i < PK; i++) dropPickle(pk[i], true);
+    raining = on;
+  };
+  function dropPickle(q, first) {
+    q.x = (Math.random() - 0.5) * 300; q.z = 8 - Math.random() * 250; q.y = 70 + Math.random() * (first ? 260 : 90);
+    q.v = 42 + Math.random() * 40; q.a = Math.random() * 6; q.b = Math.random() * 6; q.sa = (Math.random() - 0.5) * 7; q.sb = (Math.random() - 0.5) * 7; q.on = true;
+  }
   S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
 
   S.update = function (dt, time) {
@@ -267,6 +283,18 @@
       crowd.instanceMatrix.needsUpdate = true;
     }
     if (bellSwing > 0.002) { bellT += dt; bellSwing *= Math.exp(-dt * 0.9); bellG.rotation.z = Math.sin(bellT * 5.5) * bellSwing; }
+    if (pickles && (raining || pkLive)) {
+      pkLive = 0;
+      for (let i = 0; i < PK; i++) {
+        const q = pk[i];
+        if (q.on) { q.y -= q.v * dt; q.a += q.sa * dt; q.b += q.sb * dt; if (q.y < -3) { if (raining) dropPickle(q); else q.on = false; } }
+        if (q.on) pkLive++;
+        dummy.position.set(q.x, q.on ? q.y : -80, q.z); dummy.rotation.set(q.a, 0, q.b); dummy.scale.setScalar(q.on ? 1 : 0.001); dummy.updateMatrix();
+        pickles.setMatrixAt(i, dummy.matrix);
+      }
+      dummy.rotation.set(0, 0, 0);
+      pickles.instanceMatrix.needsUpdate = true;
+    }
     for (let i = 0; i < aura.length; i++) aura[i].m.rotation.z += aura[i].sp * dt;
     for (let i = 0; i < glows.length; i++) glows[i].scale.setScalar(118 + Math.sin(time * 3 + i) * 4);
     for (let i = fwQueue.length - 1; i >= 0; i--) {

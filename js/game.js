@@ -53,7 +53,7 @@
       G.player = player; G.diff = BD.DIFFS[diffKey] || BD.DIFFS.rookie;
       G.batter = new BD.Avatar(player, { role: 'batter', uniform: uniform });
       G.side = G.batter.left ? 1 : -1;
-      G.batter.root.position.set(G.side * 2.55, 0, 0.9); scene.add(G.batter.root);
+      G.batter.root.position.set(G.side * 2.55 * G.batter.H, 0, 0.9 * G.batter.H); scene.add(G.batter.root); // short hitters crowd the plate, tall ones back off
       const arms = BD.ROSTER.filter(function (p) { return p.pitcher && p.id !== player.id; });
       G.pitcher = arms[(Math.random() * arms.length) | 0];
       G.pitcherAv = new BD.Avatar(G.pitcher, { role: 'pitcher' });
@@ -68,7 +68,7 @@
       setTimeout(function () { if (G.state === 'intro') BD.Audio.say('Now batting. Number ' + player.num + '. ' + BD.playerName(player).replace('.', '') + '!'); }, 900);
     },
     stop: function () {
-      G.state = 'idle'; halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
+      G.state = 'idle'; S.pickleRain(false); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
       if (G.batter) { G.batter.dispose(); G.batter = null; }
       if (G.pitcherAv) { G.pitcherAv.dispose(); G.pitcherAv = null; }
     },
@@ -90,7 +90,7 @@
       if (G.state !== 'flight' || G.swung) return;
       G.swung = true; G.swingT = 0; G.contactAt = G.pitch.t + LAG; G.resolved = false;
       BD.UI.hint('');
-      G.aimAtSwing = G.aim.clone();
+      G.aimAtSwing = G.diff.aim === 'auto' || G.auto ? G.pitch.tgt.clone() : G.aim.clone();
     },
 
     // ----- pitching -----
@@ -136,14 +136,18 @@
       if (dist > 1) { BD.Audio.crack(0.1); BD.UI.feedback(tn, 'JUST A PIECE', ''); G.pitch.t = 99; ball.visible = false; G.out('FOUL TIP'); return; }
       const q = (1 - 0.8 * Math.pow(Math.abs(tn), 1.4)) * (1 - 0.6 * Math.pow(dist, 1.5));
       const perfect = Math.abs(tn) < 0.25 && dist < 0.4;
-      const ev = 62 + 62 * q + (perfect ? 4 : 0);
-      const la = clamp(27 - (dy / R) * 24 + rnd(-3, 3), -8, 68) * Math.PI / 180;
-      const ph = (-G.side * tn * 52 + rnd(-4, 4)) * Math.PI / 180;
+      let ev = 62 + 62 * q + (perfect ? 4 : 0), drag = DRAG;
+      let la = clamp(27 - (dy / R) * 24 + rnd(-3, 3), -8, 68) * Math.PI / 180;
+      let ph = (-G.side * tn * 52 + rnd(-4, 4)) * Math.PI / 180;
+      // Trinity's pickle power: pull one with good contact and sometimes it just keeps going. 850 feet.
+      const pickle = G.player.pickle850 && tn < -0.1 && tn > -0.85 && dist < 0.75 && Math.random() < (G.picklePct === undefined ? 0.4 : G.picklePct);
+      if (pickle) { ev = 172; la = 34 * Math.PI / 180; ph = G.side * rnd(20, 33) * Math.PI / 180; drag = 0; }
       G.pitchPos(G.contactAt, tmp);
       const v0 = new V3(Math.sin(ph) * Math.cos(la) * ev, Math.sin(la) * ev, -Math.cos(ph) * Math.cos(la) * ev);
-      const res = G.res = simulate(tmp, v0);
-      res.q = q; res.perfect = perfect; res.ev = ev; res.la = la; res.tn = tn; res.done = {};
-      res.carry = res.hr ? carry(tmp, v0) : Math.round(res.landR);
+      const res = G.res = simulate(tmp, v0, drag);
+      res.q = q; res.perfect = perfect; res.ev = ev; res.la = la; res.tn = tn; res.done = {}; res.pickle = pickle;
+      res.carry = pickle ? 850 : res.hr ? carry(tmp, v0) : Math.round(res.landR);
+      if (G.player.batType === 'racket') BD.Audio.tone(320, 0.14, 'triangle', 0.5, 160);
       G.state = 'hit'; G.hitT = 0;
       BD.Audio.crack(q);
       if (perfect) { G.perfects++; G.timeScale = 0.22; G.slowT = 0.3; BD.shake = 0.5; }
@@ -164,9 +168,10 @@
       G.score += pts; G.last = dist; G.total += dist;
       const record = dist > G.long; if (record) G.long = dist;
       const calls = ['HOME RUN!', 'SEE YA!', 'BELLES BOMB!', 'GONE!', 'OUTTA HERE!', 'TEXAS-SIZED!'];
-      BD.UI.pop(dist >= 300 ? 'MOONSHOT!' : calls[(Math.random() * calls.length) | 0], dist + ' FT   +' + pts + (mult > 1 ? '   x' + mult + ' FIRE' : ''), 'hr');
+      BD.UI.pop(r.pickle ? 'PICKLE BOMB!' : dist >= 300 ? 'MOONSHOT!' : calls[(Math.random() * calls.length) | 0], dist + ' FT   +' + pts + (mult > 1 ? '   x' + mult + ' FIRE' : ''), 'hr');
       BD.UI.hud(G); G.board('HOME RUN!', dist + ' FEET');
       BD.Audio.cheer(true); BD.Audio.fanfare(); S.cheer(4.5); S.fireworks(dist >= 260 ? 7 : 4, ball.position.x);
+      if (r.pickle) { S.pickleRain(true); setTimeout(function () { BD.UI.toast('\uD83E\uDD52 IT\'S RAINING PICKLES!'); }, 700); }
       if (G.streak === 3) setTimeout(function () { BD.UI.toast('🔥 BELLES ARE ON FIRE! DOUBLE POINTS'); }, 900);
       if (G.streak === 6) setTimeout(function () { BD.UI.toast('🔥🔥 UNSTOPPABLE! TRIPLE POINTS'); }, 900);
     },
@@ -183,7 +188,7 @@
       if (G.state === 'intro') {
         if (G.t > 3.3) { G.state = 'set'; G.t = -0.5; BD.UI.hint(d.aim === 'auto' ? 'TAP when the ring closes on the ball' : 'Move to AIM the circle, TAP to swing'); }
       } else if (G.state === 'set') {
-        if (G.auto && G.t > 0.2 || G.t > 0.85) { G.choosePitch(); G.state = 'wind'; G.t = 0; }
+        if (G.auto && G.t > 0.2 || G.t > 0.85) { G.choosePitch(); G.state = 'wind'; G.t = 0; S.pickleRain(false); }
       } else if (G.state === 'wind') {
         pPhase = 'wind'; pU = Math.min(1, G.t / WIND);
         load = smooth(0.6, 1, pU) * 0.4;
@@ -253,7 +258,7 @@
       ballShadow.visible = ball.visible; if (ball.visible) { const br = Math.hypot(ball.position.x, ball.position.z); ballShadow.position.set(ball.position.x, br > 208 ? -5 : 0.04, ball.position.z); }
 
       // players
-      if (bat) bat.updateBatter(dt, { swingT: G.swingT, load: load, aimX: G.swung ? G.aimAtSwing.x : 0, aimY: G.swung ? G.aimAtSwing.y : 2.6, look: lookAt });
+      if (bat) bat.updateBatter(dt, { swingT: G.swingT, load: load, aimX: G.swung ? G.aimAtSwing.x / bat.H : 0, aimY: G.swung ? G.aimAtSwing.y / bat.H : 2.56, look: lookAt });
       if (pit && !(G.state === 'flight' && G.pitch.t === 0)) pit.updatePitcher(dt, pPhase, pU);
 
       // helpers: zone, timing ring, aim circle, fire aura
@@ -315,13 +320,14 @@
   };
 
   // Batted-ball flight: gravity + air drag, fence, bleachers, bounces, and the bell.
-  function simulate(p0, v0) {
+  function simulate(p0, v0, drag) {
+    const K = drag === undefined ? DRAG : drag;
     const dt = 1 / 120, pts = [], R = { pts: pts, dt: dt, hr: false, foul: false, wall: false, bellT: -1, fenceT: -1, landT: -1, landR: 0, endT: 0 };
     let x = p0.x, y = p0.y, z = p0.z, vx = v0.x, vy = v0.y, vz = v0.z, t = 0, cleared = false, landed = false, rolling = false, pr = Math.hypot(x, z);
     pts.push(x, y, z);
     for (let i = 0; i < 120 * 11; i++) {
       const v = Math.hypot(vx, vy, vz);
-      vx -= DRAG * v * vx * dt; vy -= (GRAV + DRAG * v * vy) * dt; vz -= DRAG * v * vz * dt;
+      vx -= K * v * vx * dt; vy -= (GRAV + K * v * vy) * dt; vz -= K * v * vz * dt;
       if (rolling) { vy = 0; const f = Math.exp(-dt * 1.7); vx *= f; vz *= f; }
       let nx = x + vx * dt, ny = y + vy * dt, nz = z + vz * dt;
       t += dt;
@@ -339,7 +345,7 @@
         const bx = nx - S.BELL.x, by = ny - S.BELL.y, bz = nz - S.BELL.z, bd = Math.hypot(bx, by, bz);
         if (bd < S.BELL_R) { R.bellT = t; const vn = (vx * bx + vy * by + vz * bz) / bd; vx = (vx - 1.6 * vn * bx / bd) * 0.5; vy = (vy - 1.6 * vn * by / bd) * 0.5; vz = (vz - 1.6 * vn * bz / bd) * 0.5; }
       }
-      const gy = cleared && r > 208 ? S.FENCE_H + (r - 208) * 0.5 : 0;
+      const gy = cleared && r > 208 && r < 247 ? S.FENCE_H + (r - 208) * 0.5 : 0;
       if (ny <= gy + 0.2) {
         if (!landed) { landed = true; R.landT = t; R.landR = r; R.foul = !fair && !cleared; }
         if (cleared) { pts.push(nx, gy + 0.2, nz); R.endT = t; break; }
