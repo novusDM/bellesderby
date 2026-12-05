@@ -74,7 +74,7 @@
     renderLocker: function () {
       const p = UI.sel.player, c = BD.Store.career(p.id), g = BD.Store.gear(p.id), kind = UI.lockerTab, list = kind === 'hair' ? BD.HAIR : BD.GLASSES;
       const cur = kind === 'hair' ? g.hair : (g.glasses === 'default' ? (p.glasses || 'none') : g.glasses);
-      $('lkStats').textContent = 'CAREER: ' + c.hr + ' HOMERS  •  ' + c.bells + ' BELLS  •  LONGEST ' + (c.long || 0) + ' FT';
+      $('lkStats').textContent = 'CAREER: ' + c.hr + ' HOMERS  \u2022  ' + c.perfects + ' PERFECT HITS  \u2022  LONGEST ' + (c.long || 0) + ' FT';
       document.querySelectorAll('#lkTabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === kind); });
       const grid = $('lkGrid');
       grid.innerHTML = '';
@@ -186,7 +186,7 @@
       $('rHr').textContent = pm ? r.ks : r.hr; $('rBigLabel').textContent = pm ? 'STRIKEOUTS' : 'HOME RUNS';
       $('rBest').textContent = r.isBest ? '★ NEW PERSONAL BEST! ★' : '';
       const cells = pm ? [['SCORE', r.score.toLocaleString()], ['HITS ALLOWED', r.hitsA], ['WALKS', r.walks], ['HOMERS ALLOWED', r.hrA], ['PERFECT RELEASES', r.perfectRel], ['PITCHES', r.pitches]] :
-        [['SCORE', r.score.toLocaleString()], ['LONGEST', r.long ? r.long + ' FT' : '---'], ['AVERAGE', r.avg ? r.avg + ' FT' : '---'], ['BEST STREAK', r.streak], ['PERFECT HITS', r.perfects], r.mode === 'boss' ? ['BOSSES BEATEN', r.won ? 2 : Math.max(0, r.bossIdx)] : ['BELLS RUNG', r.bells]];
+        [['SCORE', r.score.toLocaleString()], ['LONGEST', r.long ? r.long + ' FT' : '---'], ['AVERAGE', r.avg ? r.avg + ' FT' : '---'], ['BEST STREAK', r.streak], ['PERFECT HITS', r.perfects], r.mode === 'boss' ? ['BOSSES BEATEN', r.won ? 2 : Math.max(0, r.bossIdx)] : ['PITCHES SEEN', r.pitches]];
       $('rGrid').innerHTML = cells.map(function (c) { return '<div><b>' + c[1] + '</b><span>' + c[0] + '</span></div>'; }).join('');
       $('btnAgain').textContent = pm ? 'PITCH AGAIN' : r.mode === 'boss' ? 'FIGHT AGAIN' : 'SWING AGAIN';
       $('bTitle').textContent = 'TEAM BOARD • ' + (pm ? 'PITCHING' : r.mode === 'boss' ? 'BOSS BATTLE' : G.diff.label);

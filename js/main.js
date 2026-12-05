@@ -248,10 +248,13 @@
     if (mode === 'select' && show) {
       show.root.rotation.y += dt * 0.55;
       show.updateShowcase(dt);
-      const st = $('stage').getBoundingClientRect(), w = innerWidth, h = innerHeight, fov = 30, tanH = Math.tan(fov * Math.PI / 360);
-      const tall = Math.max(1, show.H);
-      const D = Math.max(7.4 * tall * h / (Math.max(60, st.height) * 2 * tanH), 4.4 * h / (Math.max(60, st.width) * 2 * tanH));
-      camera.fov = fov; camera.position.set(0, 3.25, D); camera.lookAt(0, 2.95, 0);
+      const st = $('stage').getBoundingClientRect(), w = innerWidth, h = innerHeight;
+      // Frame the player inside the stage box by widening the lens, not by backing the camera up
+      // (far enough back and it ends up behind the backstop wall, which is what blanked portrait phones).
+      const tall = Math.max(1, show.H), sh = Math.max(60, st.height), sw = Math.max(60, st.width);
+      const visH = Math.max(7.4 * tall * h / sh, 4.4 * h / sw);          // feet the full screen height must cover
+      const D = Math.min(30, Math.max(13, visH / (2 * Math.tan(27 * Math.PI / 180))));
+      camera.fov = Math.min(80, 2 * Math.atan(visH / (2 * D)) * 180 / Math.PI); camera.position.set(0, 3.25, D); camera.lookAt(0, 2.95, 0);
       camera.setViewOffset(w, h, w / 2 - (st.left + st.width / 2), h / 2 - (st.top + st.height / 2), w, h);
     } else {
       const a = time * 0.07;

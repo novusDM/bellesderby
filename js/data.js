@@ -71,7 +71,7 @@
   ];
 
   // Locker room catalogue. An item is open when it is free, it is that player's own default look,
-  // or the requirement is met (career homers / bells rung by that player on this device, or a boss beaten).
+  // or the requirement is met (career homers / perfect hits by that player on this device, or a boss beaten).
   BD.HAIR = [
     { id: 'classic', name: 'CLASSIC', free: true }, { id: 'slick', name: 'SLICKBACK', free: true },
     { id: 'dutch', name: 'DUTCH BRAIDS', hr: 15 }, { id: 'triple', name: 'TRIPLE BRAIDS', hr: 40 },
@@ -80,12 +80,12 @@
   BD.GLASSES = [
     { id: 'none', name: 'NO GLASSES', free: true }, { id: 'specs', name: 'SPECS', free: true }, { id: 'shield', name: 'SPORT SHIELD', free: true },
     { id: 'mint', name: 'MINT FRAMES', hr: 10 }, { id: 'gold', name: 'GOLD LENS', hr: 20 }, { id: 'rainbow', name: 'RAINBOW', hr: 30 },
-    { id: 'glow', name: 'GLOW FRAMES', hr: 50 }, { id: 'matrix', name: 'MATRIX', bells: 3 }, { id: 'emoji', name: 'EMOJI', boss: 'josh' }
+    { id: 'glow', name: 'GLOW FRAMES', hr: 50 }, { id: 'matrix', name: 'MATRIX', perfects: 25 }, { id: 'emoji', name: 'EMOJI', boss: 'josh' }
   ];
   BD.reqText = function (it) {
     const a = [];
     if (it.hr) a.push(it.hr + ' career homers');
-    if (it.bells) a.push('ring the bell ' + it.bells + ' times');
+    if (it.perfects) a.push(it.perfects + ' career perfect hits');
     if (it.boss) a.push('beat ' + BD.byId(it.boss).first);
     return a.join(' or ');
   };
@@ -118,10 +118,10 @@
       BD.Store.save();
       return isNew;
     },
-    career: function (id) { return store.career[id] || { hr: 0, bells: 0, perfects: 0, long: 0, ks: 0, games: 0 }; },
+    career: function (id) { return Object.assign({ hr: 0, perfects: 0, long: 0, ks: 0, games: 0 }, store.career[id]); },
     addCareer: function (id, r) {
       const c = store.career[id] = BD.Store.career(id);
-      c.hr += r.hr || 0; c.bells += r.bells || 0; c.perfects += r.perfects || 0; c.ks += r.ks || 0; c.long = Math.max(c.long, r.long || 0); c.games++;
+      c.hr += r.hr || 0; c.perfects += r.perfects || 0; c.ks += r.ks || 0; c.long = Math.max(c.long, r.long || 0); c.games++;
       BD.Store.save();
     },
     flag: function (name, v) { if (v !== undefined) { store.flags[name] = v; BD.Store.save(); } return !!store.flags[name]; },
@@ -131,7 +131,7 @@
       if (it.free) return true;
       if (kind === 'glasses' && p.glasses === it.id) return true;
       const c = BD.Store.career(p.id);
-      return !!((it.hr && c.hr >= it.hr) || (it.bells && c.bells >= it.bells) || (it.boss && store.flags[it.boss]));
+      return !!((it.hr && c.hr >= it.hr) || (it.perfects && c.perfects >= it.perfects) || (it.boss && store.flags[it.boss]));
     }
   };
 })();

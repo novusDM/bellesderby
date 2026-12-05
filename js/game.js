@@ -34,7 +34,7 @@
   const G = BD.Game = {
     state: 'idle', mode: 'derby', t: 0, timeScale: 1, slowT: 0, aspect: 1.78, baseFov: 40, camCut: false,
     player: null, diff: null, batter: null, pitcherAv: null, side: -1, maxOuts: 10, rand: Math.random,
-    outs: 0, hr: 0, score: 0, streak: 0, bestStreak: 0, long: 0, total: 0, pitches: 0, bells: 0, perfects: 0, last: 0,
+    outs: 0, hr: 0, score: 0, streak: 0, bestStreak: 0, long: 0, total: 0, pitches: 0, perfects: 0, last: 0,
     aim: new V3(0, 2.6, ZC), pitch: null, swung: false, swingT: -1, contactAt: 0, resolved: false, res: null, hitT: 0, auto: false,
     pu: { meter: 0, held: null, active: null, left: 0, last: null }, moveUses: 0,
     boss: null, bossIdx: -1, bossHp: 0, bossBeaten: false, won: false,
@@ -92,7 +92,7 @@
       const pm = G.mode === 'pitch';
       G.maxOuts = cfg.outs || (pm ? 9 : BD.OUTS);
       G.rand = cfg.seed ? mulberry(cfg.seed) : Math.random;   // head-to-head gives every player the same pitches
-      G.outs = G.hr = G.score = G.streak = G.bestStreak = G.long = G.total = G.pitches = G.bells = G.perfects = G.last = 0;
+      G.outs = G.hr = G.score = G.streak = G.bestStreak = G.long = G.total = G.pitches = G.perfects = G.last = 0;
       G.ks = G.balls = G.strikes = G.hitsA = G.walks = G.hrA = G.perfectRel = G.moveUses = 0;
       G.pu = { meter: 0, held: null, active: null, left: 0, last: null };
       G.boss = null; G.bossIdx = -1; G.bossHp = 0; G.bossBeaten = false; G.won = false; G.nextUp = false; G.prev = null;
@@ -448,10 +448,6 @@
         lookAt = ball.position;
         const fire = G.onFire() || (r.perfect && !pm);
         if (G.hitT < r.endT) for (let n = 0; n < (fire ? 3 : 1); n++) S.emit(ball.position.x + rnd(-0.3, 0.3), ball.position.y + rnd(-0.3, 0.3), ball.position.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), fire ? 0.27 : 0.8, fire ? 0.93 : 0.85, fire ? 0.73 : 0.45, fire ? 0.7 : 0.4, 0);
-        if (!pm && r.bellT >= 0 && G.hitT >= r.bellT && !r.done.bell) {
-          r.done.bell = true; G.bells++; const b = Math.round(500 * G.diff.mult); G.score += b;
-          S.ringBell(); BD.Audio.bell(); S.burst(S.BELL.x, S.BELL.y, S.BELL.z, 160, 60, [1, 0.85, 0.3]); BD.UI.toast('🔔 RING THE BELL!  +' + b); BD.UI.hud(G);
-        }
         if (r.hr && G.hitT >= r.fenceT && !r.done.hr) { r.done.hr = true; if (pm) G.pHomer(); else G.homer(); }
         if (!r.hr && G.hitT >= r.landT && !r.done.land) {
           r.done.land = true;
@@ -553,7 +549,7 @@
     finish: function () {
       G.state = 'over'; G.t = 0;
       const p = G.player, pm = G.mode === 'pitch';
-      const r = { mode: G.mode, score: Math.max(0, G.score), hr: G.hr, long: G.long, avg: G.hr ? Math.round(G.total / G.hr) : 0, streak: G.bestStreak, bells: G.bells, perfects: G.perfects, pitches: G.pitches,
+      const r = { mode: G.mode, score: Math.max(0, G.score), hr: G.hr, long: G.long, avg: G.hr ? Math.round(G.total / G.hr) : 0, streak: G.bestStreak, perfects: G.perfects, pitches: G.pitches,
         ks: G.ks, hitsA: G.hitsA, walks: G.walks, hrA: G.hrA, perfectRel: G.perfectRel, won: G.won, bossIdx: G.bossIdx };
       if (pm) {
         r.grade = G.ks >= 7 ? 'STRIKEOUT QUEEN' : G.ks >= 4 ? 'ACE' : G.ks >= 2 ? 'SOLID OUTING' : 'ROUGH NIGHT';
@@ -562,7 +558,7 @@
         S.setBoard({ top: 'FINAL', name: G.ks + ' STRIKEOUT' + (G.ks === 1 ? '' : 'S'), sub: '#' + p.num + ' ' + BD.playerName(p).toUpperCase(), hr: G.ks, hrLabel: 'STRIKEOUTS' });
         if (G.ks >= 4) { S.fireworks(6); S.cheer(5); BD.Audio.cheer(true); }
       } else {
-        BD.Store.addCareer(p.id, { hr: G.hr, bells: G.bells, perfects: G.perfects, long: G.long });
+        BD.Store.addCareer(p.id, { hr: G.hr, perfects: G.perfects, long: G.long });
         if (G.mode === 'boss') {
           r.grade = G.won ? 'BOSS SLAYER!' : G.bossIdx >= 1 ? 'COACH BEATEN. TEAGAN WINS' : 'COACH JOSH WINS';
           r.isBest = BD.Store.record(p.id, 'boss', r) && r.score > 0;
@@ -578,10 +574,10 @@
     }
   };
 
-  // Batted-ball flight: gravity + air drag, fence, bleachers, bounces, and the bell.
+  // Batted-ball flight: gravity + air drag, fence, bleachers and bounces.
   function simulate(p0, v0, drag) {
     const K = drag === undefined ? DRAG : drag;
-    const dt = 1 / 120, pts = [], R = { pts: pts, dt: dt, hr: false, foul: false, wall: false, bellT: -1, fenceT: -1, landT: -1, landR: 0, endT: 0 };
+    const dt = 1 / 120, pts = [], R = { pts: pts, dt: dt, hr: false, foul: false, wall: false, fenceT: -1, landT: -1, landR: 0, endT: 0 };
     let x = p0.x, y = p0.y, z = p0.z, vx = v0.x, vy = v0.y, vz = v0.z, t = 0, cleared = false, landed = false, rolling = false, pr = Math.hypot(x, z);
     pts.push(x, y, z);
     for (let i = 0; i < 120 * 11; i++) {
@@ -599,10 +595,6 @@
           nx = ux * (S.FENCE_R - 0.5); nz = uz * (S.FENCE_R - 0.5);
           if (!landed) R.wall = true;
         }
-      }
-      if (R.bellT < 0) {
-        const bx = nx - S.BELL.x, by = ny - S.BELL.y, bz = nz - S.BELL.z, bd = Math.hypot(bx, by, bz);
-        if (bd < S.BELL_R) { R.bellT = t; const vn = (vx * bx + vy * by + vz * bz) / bd; vx = (vx - 1.6 * vn * bx / bd) * 0.5; vy = (vy - 1.6 * vn * by / bd) * 0.5; vz = (vz - 1.6 * vn * bz / bd) * 0.5; }
       }
       const gy = cleared && r > 208 && r < 247 ? S.FENCE_H + (r - 208) * 0.5 : 0;
       if (ny <= gy + 0.2) {

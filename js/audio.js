@@ -61,10 +61,6 @@
       if (crowdGain) { const t = ctx.currentTime; crowdGain.gain.cancelScheduledValues(t); crowdGain.gain.setValueAtTime(0.09, t); crowdGain.gain.linearRampToValueAtTime(0.035, t + 4); }
     },
     groan: function () { A.noise(1.1, 0.16, 'bandpass', 420, 260, 0, 0.25); },
-    bell: function () {
-      [523, 1046, 1569, 2217, 2793].forEach(function (f, i) { A.tone(f, 2.6 - i * 0.35, 'sine', 0.5 / (i + 1)); });
-      A.tone(261, 3, 'sine', 0.35);
-    },
     boom: function (delay) { A.noise(0.5, 0.35, 'lowpass', 500, 80, delay); A.noise(0.9, 0.12, 'highpass', 3000, 6000, (delay || 0) + 0.05, 0.02); },
     charge: function () { // "da da da DA da DAAA" on a stadium organ
       const n = [392, 523, 659, 784, 659, 784], d = [0.13, 0.13, 0.13, 0.26, 0.13, 0.5];

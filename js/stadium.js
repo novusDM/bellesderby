@@ -1,12 +1,12 @@
-// Texas Belles Home Run Derby - the ballpark: field, fence, bleachers + crowd, scoreboard with the big bell,
+// Texas Belles Home Run Derby - the ballpark: field, fence, bleachers + crowd, scoreboard,
 // light towers, flags, searchlights, night sky, things that rain down, and the particle system.
 // World: home plate at the origin, pitcher toward -z, first base toward +x. Units are feet.
 (function () {
   'use strict';
   const BD = window.BD, THREE = window.THREE, V3 = THREE.Vector3;
   const FENCE_R = 200, FENCE_H = 6, MINT = 0x44eebb;
-  const S = BD.Stadium = { FENCE_R: FENCE_R, FENCE_H: FENCE_H, BELL: new V3(0, 51, -234), BELL_R: 8.5, cheerT: 0 };
-  let scene, board, boardCtx, boardTex, bellG, bellSwing = 0, bellT = 0, crowd, crowdData = [], glows = [], aura = [], logoImg = null;
+  const S = BD.Stadium = { FENCE_R: FENCE_R, FENCE_H: FENCE_H, cheerT: 0 };
+  let scene, board, boardCtx, boardTex, crowd, crowdData = [], glows = [], aura = [], logoImg = null;
   const dummy = new THREE.Object3D(), flags = [], beams = [];
   let ribbonTex = null;
 
@@ -252,21 +252,12 @@
     places.forEach(function (p, i) { crowdData.push({ x: p[0], y: p[1], z: p[2], ph: Math.random() * 6.28, sp: 6 + Math.random() * 5 }); crowd.setColorAt(i, cc.setHex(cols[(Math.random() * cols.length) | 0])); });
     scene.add(crowd); S.cheerT = 0.01;
 
-    // scoreboard + the Belles bell
+    // scoreboard
     const bc = cv(1024, 448); boardCtx = bc.getContext('2d'); boardTex = tex(bc);
     const dk = new THREE.MeshLambertMaterial({ color: 0x1b1d20 });
     board = new THREE.Mesh(new THREE.BoxGeometry(66, 29, 3), [dk, dk, dk, dk, new THREE.MeshBasicMaterial({ map: boardTex, fog: false }), dk]);
     board.position.set(0, 26, -236); scene.add(board);
     [-26, 26].forEach(function (x) { const leg = new THREE.Mesh(new THREE.BoxGeometry(3, 14, 3), dk); leg.position.set(x, 6, -236); scene.add(leg); });
-    [-10.5, 10.5].forEach(function (x) { const post = new THREE.Mesh(new THREE.BoxGeometry(1.4, 22, 1.4), dk); post.position.set(x, 51, -236); scene.add(post); });
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 1.8), dk); beam.position.set(0, 62, -236); scene.add(beam);
-    bellG = new THREE.Group(); bellG.position.set(0, 61, -235);
-    const prof = [[0.6, 0], [1.6, -0.4], [3.6, -1.8], [5.0, -5], [5.9, -9.5], [7.4, -12.8], [8.3, -14], [8.1, -14.6], [7.2, -14.3]].map(function (q) { return new THREE.Vector2(q[0], q[1]); });
-    const gold = new THREE.MeshLambertMaterial({ color: 0xf6c84c, emissive: 0x6b4a0c, side: THREE.DoubleSide });
-    bellG.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), gold));
-    const band = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.45, 8, 28), new THREE.MeshBasicMaterial({ color: MINT })); band.rotation.x = Math.PI / 2; band.position.y = -11.2; bellG.add(band);
-    const clap = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), new THREE.MeshLambertMaterial({ color: 0x8a6a1c })); clap.position.y = -14.2; bellG.add(clap);
-    scene.add(bellG);
 
     // team logo painted on the centre-field grass
     const li = new Image();
@@ -322,7 +313,6 @@
     drawBoard(S.boardState || {});
   };
 
-  S.ringBell = function () { bellSwing = 0.5; bellT = 0; };
   // Things that fall from the sky after special homers (pickles, chompers). They keep coming until switched off.
   const RN = 110, rains = {};
   function rainSet(kind) {
@@ -387,7 +377,6 @@
       }
       crowd.instanceMatrix.needsUpdate = true;
     }
-    if (bellSwing > 0.002) { bellT += dt; bellSwing *= Math.exp(-dt * 0.9); bellG.rotation.z = Math.sin(bellT * 5.5) * bellSwing; }
     for (const k in rains) {
       const r = rains[k];
       if (!r.raining && !r.live) continue;

@@ -17,7 +17,7 @@ Plain static site: no build step, no server code, no tracking.
   ring closes for a clean release. Mixing speeds and hitting the edges gets strikeouts. 9 outs.
 - **Boss Battle:** homers knock down Coach Josh (fast heater, sky-high rainbow curve), then Teagan Kavan
   (80 mph with flames). 10 outs per boss.
-- **Locker Room:** hairstyles and glasses per player, unlocked by career homers, bells and beating bosses.
+- **Locker Room:** hairstyles and glasses per player, unlocked by career homers, perfect hits and beating bosses.
 
 ## Hitting
 
@@ -26,7 +26,6 @@ Plain static site: no build step, no server code, no tracking.
 - **Fire:** 3 homers in a row doubles points, 6 in a row triples them.
 - **Power-ups:** every 3rd homer hands you one (Mega Bat, Slow-Mo, Magnet). Tap the button, press E, or use the d-pad.
 - **Signature moves:** every player has one; it is shown on her card.
-- **Ring the bell:** hit the big bell over the scoreboard for a bonus.
 - Best scores, career totals and locker choices are saved in that browser only.
 
 | | Swing / throw | Aim | Pause |
@@ -51,7 +50,7 @@ requirements) are in the same file. The jersey back shows `last` when it is a fu
 |---|---|
 | `js/data.js` | Roster, difficulty settings, saved records |
 | `js/avatar.js` | 3D player builder and animation (batting swing, windmill pitch, menu pose) |
-| `js/stadium.js` | Field, fence, crowd, scoreboard and bell, lights, sky, particles |
+| `js/stadium.js` | Field, fence, crowd, scoreboard, lights, flags, sky, particles |
 | `js/game.js` | Pitching, swing timing and aim, ball flight, scoring, cameras |
 | `js/ui.js`, `js/main.js` | Menus and HUD; boot, input and main loop |
 | `js/audio.js` | Synthesised sound effects and PA voice |
