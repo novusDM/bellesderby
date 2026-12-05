@@ -13,7 +13,8 @@
   const HAIR = { blonde: '#dcb86a', honey: '#c99a58', brown: '#6e4a2e', dark: '#33241c' };
   // Extras: build {h: height x, w: width x, bow: bow legs}, shades + shadesOn:'face', glasses, tattoos, headphones,
   // chain, guards, shirt (text on a plain white tee), dirty, sleeve / sleeveR (left / right arm),
-  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'chomp', pickle850 (Trinity's special).
+  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo', pickle850 (Trinity's special),
+  // every3 'chomp' | 'beat' (something extra on every 3rd homer).
   BD.ROSTER = [
     { id: 'adelina', first: 'Adelina', last: 'M.', num: 23, pos: 'LHP', bats: 'L', throws: 'L', pitcher: true,
       big: '327', bigLabel: 'CAREER STRIKEOUTS', tag: 'Left Hand. Big Impact. All Heart.',
@@ -29,16 +30,16 @@
       skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'braid', uniform: 'charcoal', bat: '#ffffff', gloves: null, glasses: true, guards: true, build: { h: 0.75, w: 0.8 }, batArt: 'blocks', batGrip: '#f2f2f2' },
     { id: 'harper', first: 'Harper', last: 'M.', num: 17, pos: 'RHP', bats: 'R', throws: 'R', pitcher: true,
       big: '280', bigLabel: 'CAREER STRIKEOUTS', tag: 'Right Hand. Big Impact. All Heart.',
-      skin: SKIN.fair, hair: HAIR.brown, hairStyle: 'pony', uniform: 'charcoal', bat: '#17171a', gloves: null, shades: 'gold', shadesOn: 'face', sleeveR: '#ffffff', build: { h: 1.12, w: 1.08 }, batArt: 'chomp' },
+      skin: SKIN.fair, hair: HAIR.brown, hairStyle: 'pony', uniform: 'charcoal', bat: '#131316', gloves: null, shades: 'gold', shadesOn: 'face', sleeveR: '#ffffff', build: { h: 1.12 }, batArt: 'arcade', every3: 'chomp' },
     { id: 'lainey', first: 'Lainey', last: 'O.', num: 16, pos: 'CATCHER', bats: 'R', throws: 'R',
       big: '.576', bigLabel: 'SEASON BATTING AVG', tag: 'Quick Release. Big Impact. All Heart.',
-      skin: SKIN.fair, hair: HAIR.blonde, hairStyle: 'bun', uniform: 'charcoal', bat: '#a8d8f5', gloves: null, eyeBlack: true, sleeve: '#ffffff', build: { h: 1.3 }, batArt: 'asura', dirty: true },
+      skin: SKIN.fair, hair: HAIR.blonde, hairStyle: 'bun', uniform: 'charcoal', bat: '#ffffff', batGrip: '#5aa9e6', gloves: null, eyeBlack: true, sleeve: '#ffffff', build: { h: 1.3 }, batArt: 'asura', dirty: true },
     { id: 'nina', first: 'Nina', last: 'F.', num: 11, pos: 'SHORTSTOP', bats: 'R', throws: 'R',
       big: '.488', bigLabel: 'SEASON BATTING AVG', tag: 'Big Impact. All Heart.',
-      skin: SKIN.light, hair: HAIR.brown, hairStyle: 'braid', uniform: 'charcoal', bat: '#8fd3f4', gloves: '#e6e36a', sleeve: '#ffffff', headphones: true, chain: true },
+      skin: SKIN.light, hair: HAIR.brown, hairStyle: 'braid', uniform: 'charcoal', bat: '#7fd8e8', batGrip: '#5fc0f5', gloves: '#e6e36a', sleeve: '#ffffff', headphones: true, chain: true, batArt: 'kryo', every3: 'beat' },
     { id: 'trinity', first: 'Trinity', last: 'P.', num: 4, pos: 'C / INF / OF', bats: 'L', throws: 'R',
       big: '.327', bigLabel: 'SEASON BATTING AVG', tag: 'Big Arm. Big Impact. All Heart.',
-      skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'pony', uniform: 'white', bat: '#6a9a2d', gloves: null, build: { h: 0.85, bow: 1 }, batType: 'pickle', pickle850: true }
+      skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'pony', uniform: 'white', bat: '#6a9a2d', gloves: null, build: { h: 0.85 }, batType: 'pickle', pickle850: true }
   ];
   BD.playerName = function (p) { return (p.first + ' ' + (p.last || '')).trim(); };
   BD.jerseyName = function (p) { return (p.last && p.last.replace('.', '').length > 1 ? p.last : p.first).toUpperCase(); };

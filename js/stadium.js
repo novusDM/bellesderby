@@ -1,5 +1,5 @@
 // Texas Belles Home Run Derby - the ballpark: field, fence, bleachers + crowd, scoreboard with the big bell,
-// light towers, night sky, and the shared particle system (fireworks, ball trail, dust).
+// light towers, flags, searchlights, night sky, things that rain down, and the particle system.
 // World: home plate at the origin, pitcher toward -z, first base toward +x. Units are feet.
 (function () {
   'use strict';
@@ -7,7 +7,8 @@
   const FENCE_R = 200, FENCE_H = 6, MINT = 0x44eebb;
   const S = BD.Stadium = { FENCE_R: FENCE_R, FENCE_H: FENCE_H, BELL: new V3(0, 51, -234), BELL_R: 8.5, cheerT: 0 };
   let scene, board, boardCtx, boardTex, bellG, bellSwing = 0, bellT = 0, crowd, crowdData = [], glows = [], aura = [], logoImg = null;
-  const dummy = new THREE.Object3D();
+  const dummy = new THREE.Object3D(), flags = [], beams = [];
+  let ribbonTex = null;
 
   function tex(c, repeat) { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
   function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -201,6 +202,12 @@
       wall.position.set(k * (141.4 - 46), FENCE_H / 2, -141.4 + 95); wall.rotation.y = k * -1.12; scene.add(wall);
     });
 
+    // LED ribbon text (scrolls)
+    const rc = cv(1024, 48), rg = rc.getContext('2d');
+    rg.fillStyle = '#050708'; rg.fillRect(0, 0, 1024, 48);
+    rg.font = 'bold 34px ' + BD.FONT; rg.textBaseline = 'middle';
+    rg.fillStyle = '#44eebb'; rg.fillText("BOMB DROPPIN' BELLES!", 14, 26); rg.fillStyle = '#ffffff'; rg.fillText('\u2605  TEXAS BELLES  \u2605', 400, 26); rg.fillStyle = '#ffe14d'; rg.fillText('HOME RUN DERBY', 760, 26);
+    ribbonTex = tex(rc, true); ribbonTex.repeat.set(-3, 1);
     // bleachers and crowd, either side of the scoreboard
     const standMat = new THREE.MeshLambertMaterial({ color: 0x3a3f45, side: THREE.DoubleSide });
     const cols = [0x44eebb, 0xffffff, 0x353535, 0x44eebb, 0xf2f2f2, 0xffd166, 0xff8fab, 0x7fd8ff, 0x2a2d31];
@@ -212,6 +219,17 @@
         const r = 211 + row * 4, n = Math.floor(r * a[1] / 2.5);
         for (let i = 0; i < n; i++) if (Math.random() < 0.86) { const th = a[0] + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * a[1]; places.push([Math.sin(th) * r, FENCE_H + (r - 208) * 0.5 + 1.2, Math.cos(th) * r]); }
       }
+      // upper deck with an LED ribbon along its front
+      const up = new THREE.Mesh(new THREE.CylinderGeometry(277, 251, 14.5, 40, 1, true, a[0], a[1]), standMat);
+      up.position.y = 30 + 7.25; scene.add(up);
+      for (let row = 0; row < 6; row++) {
+        const r = 254 + row * 4, n = Math.floor(r * a[1] / 2.6);
+        for (let i = 0; i < n; i++) if (Math.random() < 0.82) { const th = a[0] + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * a[1]; places.push([Math.sin(th) * r, 30 + (r - 251) * 0.56 + 1.2, Math.cos(th) * r]); }
+      }
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(250.6, 250.6, 4.6, 40, 1, true, a[0], a[1]), new THREE.MeshBasicMaterial({ map: ribbonTex, side: THREE.DoubleSide, fog: false }));
+      rib.position.y = 27.8; scene.add(rib);
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(279, 262, 1.2, 40, 1, true, a[0], a[1]), new THREE.MeshLambertMaterial({ color: 0x1d2024, side: THREE.DoubleSide }));
+      roof.position.y = 56; scene.add(roof);
     });
     crowd = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), places.length);
     const cc = new THREE.Color();
@@ -234,6 +252,43 @@
     const clap = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), new THREE.MeshLambertMaterial({ color: 0x8a6a1c })); clap.position.y = -14.2; bellG.add(clap);
     scene.add(bellG);
 
+    // team logo painted on the centre-field grass
+    const li = new Image();
+    li.onload = function () {
+      const lc = cv(512, 512), lg = lc.getContext('2d'); lg.globalAlpha = 0.5; lg.drawImage(li, 0, 0, 512, 512 / BD.LOGO.whiteAspect);
+      const lm = new THREE.Mesh(new THREE.PlaneGeometry(78, 78), new THREE.MeshBasicMaterial({ map: tex(lc), transparent: true, depthWrite: false }));
+      lm.rotation.x = -Math.PI / 2; lm.position.set(0, 0.06, -146); lm.renderOrder = 1; scene.add(lm);
+    };
+    li.src = BD.LOGO.white;
+    // flags on the scoreboard: Texas on the left, Belles on the right
+    const fc1 = cv(180, 110), f1 = fc1.getContext('2d');
+    f1.fillStyle = '#ffffff'; f1.fillRect(0, 0, 180, 55); f1.fillStyle = '#bf0a30'; f1.fillRect(0, 55, 180, 55); f1.fillStyle = '#002664'; f1.fillRect(0, 0, 60, 110);
+    f1.fillStyle = '#ffffff'; f1.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 22; f1.lineTo(30 + Math.cos(a) * r, 55 + Math.sin(a) * r); } f1.fill();
+    const fc2 = cv(180, 110), f2 = fc2.getContext('2d');
+    f2.fillStyle = '#44eebb'; f2.fillRect(0, 0, 180, 110); f2.fillStyle = '#2c2e31'; f2.textAlign = 'center'; f2.textBaseline = 'middle';
+    f2.font = 'bold 26px ' + BD.FONT; f2.fillText('TEXAS', 90, 30); f2.font = 'bold 54px ' + BD.FONT; f2.fillText('BELLES', 90, 72);
+    [[-30, fc1], [30, fc2]].forEach(function (q) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 36, 6), new THREE.MeshBasicMaterial({ color: 0xdfe6ea })); pole.position.set(q[0], 58, -237); scene.add(pole);
+      const fg = new THREE.PlaneGeometry(19, 11.6, 12, 2); fg.translate(9.5, 0, 0);
+      const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: tex(q[1]), side: THREE.DoubleSide, fog: false })); fm.position.set(q[0] + 0.3, 69.5, -237); scene.add(fm); flags.push(fm);
+    });
+    // big Texas moon
+    const mc = cv(128, 128), mg = mc.getContext('2d'), mgr = mg.createRadialGradient(54, 50, 6, 64, 64, 62);
+    mgr.addColorStop(0, '#ffffff'); mgr.addColorStop(0.8, '#e6f4ee'); mgr.addColorStop(0.97, '#cfe6dd'); mgr.addColorStop(1, 'rgba(207,230,221,0)');
+    mg.fillStyle = mgr; mg.fillRect(0, 0, 128, 128); mg.fillStyle = 'rgba(150,180,170,0.35)';
+    [[44, 46, 11], [78, 70, 15], [60, 92, 8], [88, 40, 7], [34, 78, 6]].forEach(function (q) { mg.beginPath(); mg.arc(q[0], q[1], q[2], 0, 6.3); mg.fill(); });
+    const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(mc), fog: false, depthWrite: false, transparent: true })); moon.position.set(-560, 520, -1150); moon.scale.setScalar(150); scene.add(moon);
+    const halo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(220,255,245,0.5)', 'rgba(120,255,220,0.16)'), blending: THREE.AdditiveBlending, fog: false, depthWrite: false, transparent: true })); halo2.position.copy(moon.position); halo2.scale.setScalar(520); scene.add(halo2);
+    // sweeping searchlights behind the stands
+    const bc2 = cv(8, 128), bg2 = bc2.getContext('2d'), bgr = bg2.createLinearGradient(0, 128, 0, 0);
+    bgr.addColorStop(0, 'rgba(255,255,255,0.55)'); bgr.addColorStop(1, 'rgba(255,255,255,0)'); bg2.fillStyle = bgr; bg2.fillRect(0, 0, 8, 128);
+    const beamTex = tex(bc2);
+    [[-175, -250, 0x44eebb], [175, -250, 0x44eebb], [-70, -292, 0xffffff], [70, -292, 0xffffff]].forEach(function (q) {
+      const cg = new THREE.CylinderGeometry(34, 2.5, 430, 18, 1, true); cg.translate(0, 215, 0);
+      const bm = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: beamTex, color: q[2], transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      bm.position.set(q[0], 44, q[1]); scene.add(bm); beams.push(bm);
+    });
+
     // light towers
     const gT = glowTexture('rgba(255,255,255,1)', 'rgba(190,255,235,0.55)');
     [[-112, -232], [112, -232], [-208, -118], [208, -118]].forEach(function (p) {
@@ -252,22 +307,29 @@
   };
 
   S.ringBell = function () { bellSwing = 0.5; bellT = 0; };
-  // Pickles from the sky (Trinity's 850-footer). They keep coming until the rain is switched off.
-  const PK = 110, pk = [];
-  let pickles = null, raining = false, pkLive = 0;
-  S.pickleRain = function (on) {
-    if (on && !pickles) {
-      pickles = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.75, 2.6, 4, 10), new THREE.MeshLambertMaterial({ color: 0x6a9a2d, emissive: 0x24380c }), PK);
-      pickles.frustumCulled = false; scene.add(pickles);
-      for (let i = 0; i < PK; i++) pk.push({ x: 0, y: -50, z: 0, v: 0, a: 0, b: 0, sa: 0, sb: 0, on: false });
-    }
-    if (on && !raining) for (let i = 0; i < PK; i++) dropPickle(pk[i], true);
-    raining = on;
-  };
-  function dropPickle(q, first) {
+  // Things that fall from the sky after special homers (pickles, chompers). They keep coming until switched off.
+  const RN = 110, rains = {};
+  function rainSet(kind) {
+    if (rains[kind]) return rains[kind];
+    let g, m;
+    if (kind === 'chomp') { g = new THREE.CylinderGeometry(1.8, 1.8, 0.6, 24, 1, false, 0.55, Math.PI * 2 - 1.1); g.rotateX(Math.PI / 2); m = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x7a5c00, side: THREE.DoubleSide }); }
+    else { g = new THREE.CapsuleGeometry(0.75, 2.6, 4, 10); m = new THREE.MeshLambertMaterial({ color: 0x6a9a2d, emissive: 0x24380c }); }
+    const mesh = new THREE.InstancedMesh(g, m, RN), items = [];
+    mesh.frustumCulled = false; scene.add(mesh);
+    for (let i = 0; i < RN; i++) items.push({ x: 0, y: -50, z: 0, v: 0, a: 0, b: 0, sa: 0, sb: 0, on: false });
+    return (rains[kind] = { mesh: mesh, items: items, raining: false, live: 0, flat: kind === 'chomp' });
+  }
+  function drop(q, first) {
     q.x = (Math.random() - 0.5) * 300; q.z = 8 - Math.random() * 250; q.y = 70 + Math.random() * (first ? 260 : 90);
     q.v = 42 + Math.random() * 40; q.a = Math.random() * 6; q.b = Math.random() * 6; q.sa = (Math.random() - 0.5) * 7; q.sb = (Math.random() - 0.5) * 7; q.on = true;
   }
+  S.rain = function (kind, on) {
+    if (!on && !rains[kind]) return;
+    const r = rainSet(kind);
+    if (on && !r.raining) for (let i = 0; i < RN; i++) drop(r.items[i], true);
+    r.raining = on;
+  };
+  S.rainOff = function () { for (const k in rains) rains[k].raining = false; };
   S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
 
   S.update = function (dt, time) {
@@ -283,18 +345,30 @@
       crowd.instanceMatrix.needsUpdate = true;
     }
     if (bellSwing > 0.002) { bellT += dt; bellSwing *= Math.exp(-dt * 0.9); bellG.rotation.z = Math.sin(bellT * 5.5) * bellSwing; }
-    if (pickles && (raining || pkLive)) {
-      pkLive = 0;
-      for (let i = 0; i < PK; i++) {
-        const q = pk[i];
-        if (q.on) { q.y -= q.v * dt; q.a += q.sa * dt; q.b += q.sb * dt; if (q.y < -3) { if (raining) dropPickle(q); else q.on = false; } }
-        if (q.on) pkLive++;
-        dummy.position.set(q.x, q.on ? q.y : -80, q.z); dummy.rotation.set(q.a, 0, q.b); dummy.scale.setScalar(q.on ? 1 : 0.001); dummy.updateMatrix();
-        pickles.setMatrixAt(i, dummy.matrix);
+    for (const k in rains) {
+      const r = rains[k];
+      if (!r.raining && !r.live) continue;
+      r.live = 0;
+      for (let i = 0; i < RN; i++) {
+        const q = r.items[i];
+        if (q.on) { q.y -= q.v * dt; q.a += q.sa * dt; q.b += q.sb * dt; if (q.y < -3) { if (r.raining) drop(q); else q.on = false; } }
+        if (q.on) r.live++;
+        dummy.position.set(q.x, q.on ? q.y : -80, q.z);
+        if (r.flat) dummy.rotation.set(0, Math.sin(q.a) * 0.7, q.b); else dummy.rotation.set(q.a, 0, q.b);
+        dummy.scale.setScalar(q.on ? 1 : 0.001); dummy.updateMatrix();
+        r.mesh.setMatrixAt(i, dummy.matrix);
       }
       dummy.rotation.set(0, 0, 0);
-      pickles.instanceMatrix.needsUpdate = true;
+      r.mesh.instanceMatrix.needsUpdate = true;
     }
+    // stadium dressing: flags, searchlights, LED ribbon
+    for (let i = 0; i < flags.length; i++) {
+      const pa = flags[i].geometry.attributes.position;
+      for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, Math.sin(x * 0.42 - time * 6 + i) * x * 0.085); }
+      pa.needsUpdate = true;
+    }
+    for (let i = 0; i < beams.length; i++) { beams[i].rotation.z = Math.sin(time * 0.45 + i * 1.7) * 0.42; beams[i].rotation.x = Math.cos(time * 0.33 + i * 2.3) * 0.22 - 0.1; }
+    if (ribbonTex) ribbonTex.offset.x += dt * 0.035;
     for (let i = 0; i < aura.length; i++) aura[i].m.rotation.z += aura[i].sp * dt;
     for (let i = 0; i < glows.length; i++) glows[i].scale.setScalar(118 + Math.sin(time * 3 + i) * 4);
     for (let i = fwQueue.length - 1; i >= 0; i--) {

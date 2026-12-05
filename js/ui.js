@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const BD = window.BD, $ = function (id) { return document.getElementById(id); };
-  let toastTimer = 0, fbTimer = 0, lastHr = -1;
+  let toastTimer = 0, fbTimer = 0, lastHr = -1, toastOn = false;
+  const toastQ = [];
   const opts = BD.Store.data.opts;
 
   const UI = BD.UI = {
@@ -67,10 +68,16 @@
       $('popMain').textContent = main; $('popSub').textContent = sub || '';
       el.className = cls || ''; void el.offsetWidth; if (main) el.classList.add('go');
     },
-    toast: function (text) {
+    toast: function (text) { // toasts queue up, so two that fire together are both seen
+      toastQ.push(text);
+      if (!toastOn) UI.nextToast();
+    },
+    nextToast: function () {
       const t = $('toast');
-      t.textContent = text; t.classList.add('on');
-      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2300);
+      if (!toastQ.length) { toastOn = false; return; }
+      toastOn = true; t.textContent = toastQ.shift(); t.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('on'); toastTimer = setTimeout(UI.nextToast, 350); }, 2000);
     },
     hint: function (text) { $('hint').textContent = text || ''; },
     pitchInfo: function (text) { $('pitchInfo').textContent = text || ''; },

@@ -97,21 +97,50 @@
   function batTexture(p) {
     const c = document.createElement('canvas'); c.width = 128; c.height = 512;
     const g = c.getContext('2d'); g.fillStyle = p.bat; g.fillRect(0, 0, 128, 512);
-    const along = function (txt, x, y, size, col) { g.save(); g.translate(x, y); g.rotate(-Math.PI / 2); g.font = 'bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, 0, 0); g.restore(); };
+    // lettering that runs along the bat; `stretch` lengthens it toward the handle/tip
+    const along = function (txt, x, y, size, col, stretch, stroke) {
+      g.save(); g.translate(x, y); g.rotate(-Math.PI / 2); g.scale(stretch || 1, 1);
+      g.font = 'italic bold ' + size + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      if (stroke) { g.lineWidth = size * 0.14; g.strokeStyle = stroke; g.strokeText(txt, 0, 0); }
+      g.fillStyle = col; g.fillText(txt, 0, 0); g.restore();
+    };
     if (p.batArt === 'blocks') { // colour-block fade, white toward the handle
       const pal = ['#101014', '#0b3d91', '#1e7fe0', '#39c3f2', '#ffd23f', '#ff9f1c', '#ff5a1f', '#d81f26'];
       for (let r = 0; r < 11; r++) for (let q = 0; q < 8; q++) { g.fillStyle = pal[(q + r) % 8]; g.fillRect(q * 16, 18 + r * 28, 16, 28); }
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 18);
-    } else if (p.batArt === 'asura') {
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 40); g.fillRect(0, 330, 128, 182);
-      g.fillStyle = '#5fb4e8'; g.fillRect(0, 40, 128, 10); g.fillRect(0, 320, 128, 10);
-      along('ASURA', 32, 186, 50, '#ffffff'); along('ASURA', 96, 186, 50, '#ffffff');
-    } else if (p.batArt === 'chomp') { // pink chomper chasing dots
+    } else if (p.batArt === 'asura') { // white barrel, metallic blue lettering, blue shards
+      const sh = ['#cfe9fb', '#9fd0f6', '#6db6ee', '#3f97dd'];
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * 128, y = 150 + Math.random() * 230, r = 3 + Math.random() * 7, a = Math.random() * 6.28;
+        g.fillStyle = sh[(Math.random() * sh.length) | 0]; g.globalAlpha = 0.35 + Math.random() * 0.5;
+        g.beginPath(); for (let k = 0; k < 3; k++) g.lineTo(x + Math.cos(a + k * 2.1) * r, y + Math.sin(a + k * 2.1) * r); g.fill();
+      }
+      g.globalAlpha = 1;
+      const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, '#1f6fc0'); gr.addColorStop(0.25, '#4fc0f5'); gr.addColorStop(0.5, '#1f6fc0'); gr.addColorStop(0.75, '#4fc0f5'); gr.addColorStop(1, '#1f6fc0');
+      [32, 96].forEach(function (x) { along('ASURA', x, 196, 56, gr, 1.9, '#0d4a8c'); });
+      g.fillStyle = '#5aa9e6'; g.fillRect(0, 0, 128, 10);
+    } else if (p.batArt === 'arcade') { // black barrel, pink cap and collar, yellow arcade lettering, chomper and dots
+      const pink = '#f7a8c4';
+      g.strokeStyle = pink; g.lineWidth = 2;
+      [[8, 40, 48, 400], [72, 40, 48, 400]].forEach(function (r) { g.strokeRect(r[0], r[1], r[2], r[3]); });
+      g.fillStyle = p.bat; g.fillRect(14, 60, 36, 360); g.fillRect(78, 60, 36, 360);
       [32, 96].forEach(function (x) {
-        g.fillStyle = '#ff5fb0'; g.beginPath(); g.moveTo(x, 150); g.arc(x, 150, 24, -Math.PI / 2 + 0.6, Math.PI * 1.5 - 0.6); g.closePath(); g.fill();
-        [100, 70, 40].forEach(function (y) { g.beginPath(); g.arc(x, y, 5, 0, 6.3); g.fill(); });
+        along('ASURA', x, 190, 50, '#ffd21f', 1.75, '#5b35c9');
+        g.fillStyle = '#ffd21f'; g.beginPath(); g.moveTo(x, 392); g.arc(x, 392, 19, -Math.PI / 2 + 0.6, Math.PI * 1.5 - 0.6); g.closePath(); g.fill();
+        g.fillStyle = '#ffe9b0'; [356, 338].forEach(function (y) { g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fill(); });
       });
-      g.fillStyle = '#ff5fb0'; g.fillRect(0, 300, 128, 6);
+      g.fillStyle = pink; g.fillRect(0, 0, 128, 26); g.fillRect(0, 468, 128, 44);
+    } else if (p.batArt === 'kryo') { // icy aqua-to-blue fade with marbling
+      const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#9af2de'); gr.addColorStop(0.5, '#6fd3ee'); gr.addColorStop(1, '#3a9fea');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 512);
+      g.lineCap = 'round';
+      for (let i = 0; i < 22; i++) {
+        g.strokeStyle = i % 3 ? 'rgba(255,255,255,' + (0.35 + Math.random() * 0.45) + ')' : 'rgba(40,130,220,' + (0.25 + Math.random() * 0.3) + ')'; g.lineWidth = 2 + Math.random() * 9;
+        const x = Math.random() * 128, y = 20 + Math.random() * 300;
+        g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 60 * (Math.random() - 0.5), y + 30, x + 70 * (Math.random() - 0.5), y + 60, x + 50 * (Math.random() - 0.5), y + 80 + Math.random() * 40); g.stroke();
+      }
+      [32, 96].forEach(function (x) { ['K', 'R', 'Y', 'O'].forEach(function (ch, i) { along(ch, x, 320 - i * 68, 44, '#ffffff', 1, 'rgba(30,110,200,0.7)'); }); });
+      g.fillStyle = '#ffffff'; g.fillRect(0, 404, 128, 5);
     }
     return canvasTex(c);
   }

@@ -68,7 +68,7 @@
       setTimeout(function () { if (G.state === 'intro') BD.Audio.say('Now batting. Number ' + player.num + '. ' + BD.playerName(player).replace('.', '') + '!'); }, 900);
     },
     stop: function () {
-      G.state = 'idle'; S.pickleRain(false); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
+      G.state = 'idle'; S.rainOff(); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
       if (G.batter) { G.batter.dispose(); G.batter = null; }
       if (G.pitcherAv) { G.pitcherAv.dispose(); G.pitcherAv = null; }
     },
@@ -171,7 +171,9 @@
       BD.UI.pop(r.pickle ? 'PICKLE BOMB!' : dist >= 300 ? 'MOONSHOT!' : calls[(Math.random() * calls.length) | 0], dist + ' FT   +' + pts + (mult > 1 ? '   x' + mult + ' FIRE' : ''), 'hr');
       BD.UI.hud(G); G.board('HOME RUN!', dist + ' FEET');
       BD.Audio.cheer(true); BD.Audio.fanfare(); S.cheer(4.5); S.fireworks(dist >= 260 ? 7 : 4, ball.position.x);
-      if (r.pickle) { S.pickleRain(true); setTimeout(function () { BD.UI.toast('\uD83E\uDD52 IT\'S RAINING PICKLES!'); }, 700); }
+      if (r.pickle) { S.rain('pickle', true); setTimeout(function () { BD.UI.toast('\uD83E\uDD52 IT\'S RAINING PICKLES!'); }, 700); }
+      if (G.hr % 3 === 0 && G.player.every3 === 'chomp') { S.rain('chomp', true); setTimeout(function () { BD.UI.toast('\uD83D\uDFE1 CHOMP CHOMP CHOMP!'); }, 700); }
+      if (G.hr % 3 === 0 && G.player.every3 === 'beat') { BD.Audio.boomBap(); setTimeout(function () { BD.UI.toast('\uD83C\uDFA7 ' + G.player.first.toUpperCase() + ' DROPS THE BEAT!'); }, 700); }
       if (G.streak === 3) setTimeout(function () { BD.UI.toast('🔥 BELLES ARE ON FIRE! DOUBLE POINTS'); }, 900);
       if (G.streak === 6) setTimeout(function () { BD.UI.toast('🔥🔥 UNSTOPPABLE! TRIPLE POINTS'); }, 900);
     },
@@ -188,7 +190,7 @@
       if (G.state === 'intro') {
         if (G.t > 3.3) { G.state = 'set'; G.t = -0.5; BD.UI.hint(d.aim === 'auto' ? 'TAP when the ring closes on the ball' : 'Move to AIM the circle, TAP to swing'); }
       } else if (G.state === 'set') {
-        if (G.auto && G.t > 0.2 || G.t > 0.85) { G.choosePitch(); G.state = 'wind'; G.t = 0; S.pickleRain(false); }
+        if (G.auto && G.t > 0.2 || G.t > 0.85) { G.choosePitch(); G.state = 'wind'; G.t = 0; S.rainOff(); }
       } else if (G.state === 'wind') {
         pPhase = 'wind'; pU = Math.min(1, G.t / WIND);
         load = smooth(0.6, 1, pU) * 0.4;
