@@ -3,7 +3,8 @@
   'use strict';
   const BD = window.BD, THREE = window.THREE, G = BD.Game, S = BD.Stadium, UI = BD.UI, A = BD.Audio;
   const $ = function (id) { return document.getElementById(id); };
-  let renderer, scene, camera, canvas, mode = 'boot', last = 0, time = 0, show = null, scale = 1, basePR = 1, fpsT = 0, fpsN = 0, slow = 0;
+  let renderer, scene, camera, canvas, mode = 'boot', last = 0, time = 0, show = null, scale = 1, fpsT = 0, fpsN = 0, slow = 0;
+  let thumbR = null, thumbScene = null, thumbCam = null, match = null;
   BD.thumbs = {}; BD.shake = 0; BD.fps = 60;
   const In = { device: 'mouse', keys: {}, prev: [], navLock: false };
 
@@ -16,56 +17,99 @@
     const rim = new THREE.DirectionalLight(0x44eebb, 1.1); rim.position.set(-40, 30, -80); sc.add(rim);
   }
 
-  // Small portraits for the roster cards, rendered once from the same 3D avatars.
-  function makeThumbs() {
-    let r;
-    try { r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return; }
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setPixelRatio(1); r.setSize(240, 240, false);
-    const sc = new THREE.Scene(); addLights(sc);
-    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-    BD.ROSTER.forEach(function (p) {
-      const av = new BD.Avatar(p, { helmet: false }), h = av.H * (1 - 0.045 * av.bow), k = av.left ? -1 : 1;
-      cam.position.set(0.5 * h * k, 4.4 * h, 4.3 * h); cam.lookAt(-0.05 * h * k, 4.2 * h, 0); // frame the head whatever her height
-      av.shadow.visible = false; sc.add(av.root);
-      for (let i = 0; i < 45; i++) av.updateShowcase(1 / 60);
-      r.render(sc, cam);
-      try { BD.thumbs[p.id] = r.domElement.toDataURL('image/png'); } catch (e) { }
-      av.dispose();
-    });
-    r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
-  }
+  // Small portraits for cards and HUD chips, rendered from the same 3D avatars (redone when gear changes).
+  BD.makeThumb = function (p) {
+    if (!thumbR) {
+      try { thumbR = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return; }
+      thumbR.outputColorSpace = THREE.LinearSRGBColorSpace; thumbR.setPixelRatio(1); thumbR.setSize(240, 240, false);
+      thumbScene = new THREE.Scene(); addLights(thumbScene);
+      thumbCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    }
+    const av = new BD.Avatar(p, { helmet: false }), h = av.H * (1 - 0.045 * av.bow), k = av.left ? -1 : 1;
+    thumbCam.position.set(0.5 * h * k, 4.4 * h, 4.3 * h); thumbCam.lookAt(-0.05 * h * k, 4.2 * h, 0); // frame the head whatever her height
+    av.shadow.visible = false; thumbScene.add(av.root);
+    for (let i = 0; i < 45; i++) av.updateShowcase(1 / 60);
+    thumbR.render(thumbScene, thumbCam);
+    try { BD.thumbs[p.id] = thumbR.domElement.toDataURL('image/png'); } catch (e) { }
+    av.dispose();
+  };
 
   function buildShow() {
     if (show) show.dispose();
     show = new BD.Avatar(UI.sel.player, { helmet: false, uniform: UI.sel.uniform });
     scene.add(show.root);
   }
-  BD.onPickPlayer = function () { if (mode === 'select') buildShow(); };
   BD.getShow = function () { return show; }; // test hook
+  BD.onPickPlayer = function () { if (mode === 'select') buildShow(); };
+  BD.onGear = function (p) { BD.makeThumb(p); UI.thumb(p); if (mode === 'select') buildShow(); };
 
   function setMode(m) {
     const from = mode;
     mode = BD.mode = m;
-    UI.show('title', m === 'title'); UI.show('select', m === 'select'); UI.show('hud', m === 'game' || m === 'pause'); UI.show('pause', m === 'pause'); UI.show('result', m === 'result');
-    if (m === 'title' || m === 'select') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: "BOMB DROPPIN' BELLES!" }); }
-    if (m === 'select') buildShow(); else if (show) { show.dispose(); show = null; }
+    UI.show('title', m === 'title'); UI.show('modes', m === 'modes'); UI.show('select', m === 'select'); UI.show('hud', m === 'game' || m === 'pause');
+    UI.show('pause', m === 'pause'); UI.show('result', m === 'result'); UI.show('inter', m === 'inter');
+    if (m === 'title' || m === 'modes' || m === 'select') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: "BOMB DROPPIN' BELLES!" }); }
+    if (m === 'select') { UI.refreshSelect(); buildShow(); } else if (show) { show.dispose(); show = null; }
     if (m !== 'select') camera.clearViewOffset();
-    if (m === 'game' && from !== 'pause') G.start(UI.sel.player, UI.sel.diff, UI.sel.uniform);
+    if (m === 'game' && from !== 'pause') startGame();
     if (m === 'title') S.fireworks(3);
     Nav.focus(null);
     if (In.device === 'pad' || In.device === 'keys') Nav.home();
   }
   BD.setMode = setMode;
+
+  function startGame() {
+    if (UI.mode === 'h2h' && match) { const pl = match.players[match.idx]; G.start({ mode: 'h2h', player: pl.player, uniform: pl.uniform, diff: UI.sel.diff, outs: 6, seed: match.seed }); }
+    else G.start({ mode: UI.mode === 'locker' ? 'derby' : UI.mode, player: UI.sel.player, uniform: UI.sel.uniform, diff: UI.sel.diff });
+  }
+  // ----- head-to-head: pass the phone -----
+  const who = function (pl, i) { return '<div class="who"><img alt="" src="' + (BD.thumbs[pl.player.id] || '') + '"><span>PLAYER ' + (i + 1) + '<br>' + pl.player.first.toUpperCase() + '</span></div>'; };
+  function handoff() {
+    const i = match.idx, prev = match.results[i - 1];
+    UI.inter(i ? 'PASS THE PHONE' : 'HEAD TO HEAD', (prev ? '<div>Player ' + i + ' hit <b style="color:#44eebb">' + prev.hr + '</b> homers for ' + prev.score.toLocaleString() + ' points</div>' : '') + who(match.players[i], i) + '<small>6 outs. Everyone sees the same pitches.</small>',
+      "I'M READY", function () { setMode('game'); });
+    setMode('inter');
+  }
+  function podium() {
+    const rows = match.players.map(function (pl, i) { return { pl: pl, i: i, r: match.results[i] }; });
+    rows.sort(function (a, b) { return b.r.hr - a.r.hr || b.r.score - a.r.score; });
+    const tie = rows.length > 1 && rows[0].r.hr === rows[1].r.hr && rows[0].r.score === rows[1].r.score;
+    UI.inter(tie ? "IT'S A TIE!" : '🏆 PLAYER ' + (rows[0].i + 1) + ' WINS!', who(rows[0].pl, rows[0].i) + rows.map(function (x, n) {
+      return '<div class="brow' + (n === 0 ? ' me' : '') + '"><img alt="" src="' + (BD.thumbs[x.pl.player.id] || '') + '"><span class="bn">' + (n + 1) + '. P' + (x.i + 1) + ' ' + x.pl.player.first.toUpperCase() + '</span><span class="bs">' + x.r.hr + ' HR • ' + x.r.score.toLocaleString() + '</span></div>';
+    }).join(''), 'REMATCH', function () { match.idx = 0; match.results = []; match.seed = 1 + ((Math.random() * 1e9) | 0); handoff(); }, 'MAIN MENU', function () { match = null; setMode('modes'); });
+    S.fireworks(8); A.fanfare();
+    setMode('inter');
+  }
   BD.onGameOver = function (r) {
-    setTimeout(function () { if (G.state !== 'over') return; UI.showResult(r, G); setMode('result'); if (r.isBest) A.fanfare(); }, 1400);
+    setTimeout(function () {
+      if (G.state !== 'over') return;
+      if (UI.mode === 'h2h' && match) { match.results.push(r); match.idx++; if (match.idx < match.players.length) handoff(); else podium(); return; }
+      UI.showResult(r, G); setMode('result'); if (r.isBest || r.won) A.fanfare();
+    }, 1400);
   };
+  function playPressed() {
+    A.ensure();
+    if (UI.mode === 'h2h') {
+      UI.h2h.picks.push({ player: UI.sel.player, uniform: UI.sel.uniform });
+      if (UI.h2h.picks.length < UI.h2h.n) { A.select(); UI.refreshSelect(); return; }
+      match = { seed: 1 + ((Math.random() * 1e9) | 0), players: UI.h2h.picks.slice(), idx: 0, results: [] };
+      UI.h2h.picks = [];
+      handoff();
+      return;
+    }
+    setMode('game');
+  }
+  function back() {
+    if (mode === 'select') { UI.h2h.picks = []; setMode('modes'); }
+    else if (mode === 'modes') setMode('title');
+  }
 
   // ---------- focus navigation for keyboard and controller ----------
   const Nav = {
     cur: null,
-    list: function () { return Array.prototype.filter.call(document.querySelectorAll('.fx'), function (el) { return el.offsetParent !== null; }); },
+    list: function () { return Array.prototype.filter.call(document.querySelectorAll('.fx'), function (el) { return el.offsetParent !== null && !el.classList.contains('off'); }); },
     focus: function (el) { if (Nav.cur) Nav.cur.classList.remove('focus'); Nav.cur = el; if (el) { el.classList.add('focus'); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } },
-    home: function () { const L = Nav.list(), pick = function (c) { return L.filter(function (e) { return e.classList.contains(c); })[0]; }; Nav.focus(pick('sel') || pick('big') || pick('btn') || L[0] || null); },
+    home: function () { const L = Nav.list(), pick = function (c) { return L.filter(function (e) { return e.classList.contains(c); })[0]; }; Nav.focus(pick('sel') || pick('big') || pick('mode') || pick('btn') || L[0] || null); },
     move: function (dx, dy) {
       const L = Nav.list();
       if (!L.length) return;
@@ -79,7 +123,7 @@
         const sc = along + perp * 2.5;
         if (sc < bs) { bs = sc; best = el; }
       });
-      if (best) { Nav.focus(best); if (best.classList.contains('card')) best.click(); else A.click(); } // moving onto a hitter picks her straight away
+      if (best) { Nav.focus(best); if (best.classList.contains('card')) best.click(); else A.click(); } // moving onto a player picks her straight away
     },
     go: function () { if (Nav.cur && Nav.cur.offsetParent !== null) Nav.cur.click(); else { Nav.home(); if (mode === 'title' && Nav.cur) Nav.cur.click(); } }
   };
@@ -88,9 +132,9 @@
     if (mode === 'game' && G.state !== 'over' && G.state !== 'intro') setMode('pause');
     else if (mode === 'pause') setMode('game');
   }
-  function action() { // the one "do it" button: swing in the game, press the focused button in menus
+  function action() { // the one "do it" button: swing / throw in the game, press the focused button in menus
     A.ensure();
-    if (mode === 'game') G.swing(); else Nav.go();
+    if (mode === 'game') G.action(); else Nav.go();
   }
   function ndc(e) { return [e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)]; }
 
@@ -102,9 +146,17 @@
     addEventListener('pointerdown', function (e) {
       A.ensure();
       In.device = e.pointerType || 'mouse'; Nav.focus(null);
-      if (mode !== 'game' || (e.target.closest && e.target.closest('button'))) return;
+      if (mode !== 'game' || (e.target.closest && (e.target.closest('button') || e.target.closest('#kzone')))) return;
       e.preventDefault();
-      const p = ndc(e); G.aimFromScreen(p[0], p[1]); G.swing();
+      if (G.mode === 'pitch' && G.state === 'pselect') return;   // throwing starts from the zone box, not from a stray tap
+      const p = ndc(e); G.aimFromScreen(p[0], p[1]); G.action();
+    }, { passive: false });
+    // Pitch Mode: tap a spot in the zone box to throw there
+    $('kzone').addEventListener('pointerdown', function (e) {
+      e.preventDefault(); A.ensure();
+      if (mode !== 'game' || G.mode !== 'pitch') return;
+      if (G.state === 'pselect') { const r = $('kzone').getBoundingClientRect(); G.pSetTarget(1.5 - (e.clientX - r.left) / r.width * 3, 0.9 + (1 - (e.clientY - r.top) / r.height) * 3.3); G.pThrow(); }
+      else G.action();
     }, { passive: false });
     addEventListener('contextmenu', function (e) { e.preventDefault(); });
     addEventListener('keydown', function (e) {
@@ -113,9 +165,12 @@
       if (e.repeat) return;
       In.keys[c] = true; In.device = 'keys';
       if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); action(); }
-      else if (c === 'Escape' || c === 'KeyP') togglePause();
+      else if (c === 'Escape' || c === 'KeyP') { if (mode === 'select' || mode === 'modes') back(); else togglePause(); }
       else if (c === 'KeyM') { A.setMuted(!A.muted); UI.muteIcon(); }
-      else if (mode !== 'game') {
+      else if (mode === 'game') {
+        if (c === 'KeyE' || c === 'KeyQ') G.usePower();
+        if (G.mode === 'pitch' && /^Digit[1-3]$/.test(c)) G.pType(+c.slice(5) - 1);
+      } else {
         if (c === 'ArrowLeft' || c === 'KeyA') Nav.move(-1, 0); else if (c === 'ArrowRight' || c === 'KeyD') Nav.move(1, 0);
         else if (c === 'ArrowUp' || c === 'KeyW') Nav.move(0, -1); else if (c === 'ArrowDown' || c === 'KeyS') Nav.move(0, 1);
       }
@@ -124,36 +179,39 @@
     addEventListener('blur', function () { In.keys = {}; });
     document.addEventListener('visibilitychange', function () { if (document.hidden && mode === 'game') togglePause(); });
 
-    $('btnStart').addEventListener('click', function () { A.ensure(); A.select(); setMode('select'); });
-    $('btnPlay').addEventListener('click', function () { A.ensure(); setMode('game'); });
+    $('btnStart').addEventListener('click', function () { A.ensure(); A.select(); setMode('modes'); });
+    document.querySelectorAll('#modeGrid .mode').forEach(function (b) { b.addEventListener('click', function () { A.select(); UI.mode = b.dataset.m; UI.h2h.picks = []; match = null; setMode('select'); }); });
+    $('btnBack').addEventListener('click', back); $('btnModesBack').addEventListener('click', back);
+    $('btnPlay').addEventListener('click', playPressed);
+    $('btnPower').addEventListener('click', function () { G.usePower(); });
     $('btnPause').addEventListener('click', togglePause);
     $('btnMute').addEventListener('click', function () { A.ensure(); A.setMuted(!A.muted); UI.muteIcon(); });
     $('btnResume').addEventListener('click', function () { setMode('game'); });
     $('btnRestart').addEventListener('click', function () { mode = 'select'; setMode('game'); });
-    $('btnQuit').addEventListener('click', function () { setMode('select'); });
+    $('btnQuit').addEventListener('click', function () { match = null; setMode('modes'); });
     $('btnAgain').addEventListener('click', function () { setMode('game'); });
     $('btnChange').addEventListener('click', function () { setMode('select'); });
+    $('btnMenu').addEventListener('click', function () { setMode('modes'); });
   }
 
   function pollInput(dt) {
-    const k = In.keys;
-    if (mode === 'game') {
-      const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0);
-      if (kx || ky) G.setAim(G.aim.x + kx * 3.4 * dt, G.aim.y + ky * 3.4 * dt);
-    }
-    // controller: any face button / bumper / trigger swings, so it works whatever layout the pad reports
+    const k = In.keys, pitching = mode === 'game' && G.mode === 'pitch';
+    const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0);
+    if (mode === 'game' && (kx || ky)) { if (pitching) G.pSetTarget(G.pTarget.x - kx * 2.2 * dt, G.pTarget.y + ky * 2.2 * dt); else G.setAim(G.aim.x + kx * 3.4 * dt, G.aim.y + ky * 3.4 * dt); }
+    // controller: any face button swings / throws, so it works whatever layout the pad reports
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let gp = null;
     for (let i = 0; i < pads.length; i++) { const p = pads[i]; if (p && p.connected && p.buttons.length >= 4 && p.axes.length >= 2 && (!gp || (p.mapping === 'standard' && gp.mapping !== 'standard'))) gp = p; }
     if (!gp) return;
-    const std = gp.mapping === 'standard', nB = gp.buttons.length;
-    const pauseIdx = std || nB < 13 ? 9 : 11, maxAct = std ? 8 : Math.min(nB, 10);
+    const std = gp.mapping === 'standard', nB = gp.buttons.length, abc = !std && nB >= 13;
+    const pauseIdx = abc ? 11 : 9, maxAct = abc ? 10 : 8, shoulder0 = abc ? 6 : 4;   // bumpers and triggers
     const down = function (i) { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
-    let act = false, pause = false, nx = 0, ny = 0;
+    let act = false, pause = false, nx = 0, ny = 0, alt = false;
     for (let i = 0; i < nB; i++) {
       const d = down(i), was = In.prev[i];
       if (d && !was) {
         if (i === pauseIdx) pause = true;
+        else if (pitching && i >= shoulder0 && i < shoulder0 + 4) alt = true;   // Pitch Mode: bumpers / triggers change the pitch
         else if (i < maxAct) act = true;
         else if (std && i === 12) ny = -1; else if (std && i === 13) ny = 1; else if (std && i === 14) nx = -1; else if (std && i === 15) nx = 1;
       }
@@ -161,15 +219,17 @@
     }
     const dz = function (v) { v = v || 0; return Math.abs(v) < 0.22 ? 0 : v; };
     const sx = dz(gp.axes[0]), sy = dz(gp.axes[1]);
-    if (sx || sy || act || pause) In.device = 'pad';
+    if (sx || sy || act || pause || alt) In.device = 'pad';
     if (!std && gp.axes.length > 9 && Math.abs(gp.axes[9]) <= 1.01) { // d-pad reported as a "hat" axis
       const h = Math.round((gp.axes[9] + 1) * 3.5) % 8;
       if (!In.hatLock) { In.hatLock = true; if (h === 0) ny = -1; else if (h === 2) nx = 1; else if (h === 4) ny = 1; else if (h === 6) nx = -1; }
     } else In.hatLock = false;
     if (Math.abs(sx) < 0.4 && Math.abs(sy) < 0.4) In.navLock = false;
     else if (!In.navLock && mode !== 'game') { In.navLock = true; if (Math.abs(sx) > Math.abs(sy)) nx = Math.sign(sx); else ny = Math.sign(sy); }
-    if (mode === 'game') { if (In.device === 'pad') G.setAim(sx * 1.7, 2.6 - sy * 1.6); }
-    else if (nx || ny) Nav.move(nx, ny);
+    if (mode === 'game') {
+      if (pitching) { if (sx || sy) G.pSetTarget(G.pTarget.x - sx * 2.4 * dt, G.pTarget.y - sy * 2.4 * dt); if (alt) G.pType(G.pSel + 1); }
+      else { if (In.device === 'pad') G.setAim(sx * 1.7, 2.6 - sy * 1.6); if (nx || ny) G.usePower(); }   // d-pad fires the power-up
+    } else if (nx || ny) Nav.move(nx, ny);
     if (pause) togglePause();
     if (act) action();
   }
@@ -179,7 +239,6 @@
     let pr = Math.min(window.devicePixelRatio || 1, 2);
     const maxPx = 2560 * 1440;
     if (w * h * pr * pr > maxPx) pr = Math.sqrt(maxPx / (w * h));
-    basePR = pr;
     renderer.setPixelRatio(pr * scale); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     G.resize(w / h);
@@ -197,7 +256,7 @@
     } else {
       const a = time * 0.07;
       camera.fov = G.portrait ? 62 : 46;
-      camera.position.set(Math.sin(a) * 46, 24 + Math.sin(time * 0.2) * 3, 52 + Math.cos(a) * 14); camera.lookAt(0, 30, -236);
+      camera.position.set(Math.sin(a) * 24, 23 + Math.sin(time * 0.2) * 3, 26 + Math.cos(a) * 8); camera.lookAt(0, 30, -236);
       camera.updateProjectionMatrix();
       if (Math.random() < dt * 0.25) S.fireworks(1);
     }
@@ -208,8 +267,8 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000 || 0.016));
     last = now; time += dt;
     pollInput(dt);
-    if (mode === 'game' || mode === 'result') G.update(dt);
-    else if (mode === 'title' || mode === 'select') menuCamera(dt);
+    if (G.state !== 'idle' && (mode === 'game' || mode === 'result' || mode === 'inter')) G.update(dt);
+    else if (mode !== 'pause') menuCamera(dt);
     S.update(mode === 'pause' ? 0 : dt, time);
     if (BD.camOverride) { const o = BD.camOverride; camera.clearViewOffset(); camera.position.set(o.pos[0], o.pos[1], o.pos[2]); camera.lookAt(o.look[0], o.look[1], o.look[2]); camera.fov = o.fov || 30; camera.updateProjectionMatrix(); } // test hook
     renderer.render(scene, camera);
@@ -239,7 +298,7 @@
     camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.3, 4000);
     BD.camera = camera;
     addLights(scene);
-    makeThumbs();
+    BD.ROSTER.concat(BD.BOSSES).forEach(BD.makeThumb);
     S.build(scene);
     G.init(scene, camera);
     UI.init();

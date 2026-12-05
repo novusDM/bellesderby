@@ -20,20 +20,37 @@
   <div class="foot">BOMB DROPPIN' BELLES!</div>
 </div>
 
+<div id="modes" class="screen hidden">
+  <div class="mhead"><button class="back fx" id="btnModesBack" aria-label="Back">&#x2039;</button><img id="modeLogo" alt=""><span>PICK A GAME</span></div>
+  <div id="modeGrid">
+    <button class="mode fx" data-m="derby"><i>&#x1F4A3;</i><b>HOME RUN DERBY</b><span>10 outs. Go deep.</span></button>
+    <button class="mode fx" data-m="h2h"><i>&#x1F91D;</i><b>HEAD TO HEAD</b><span>2 to 4 players, pass the phone</span></button>
+    <button class="mode fx" data-m="pitch"><i>&#x1F94E;</i><b>PITCH MODE</b><span>Strike out your teammates</span></button>
+    <button class="mode fx" data-m="boss"><i>&#x1F451;</i><b>BOSS BATTLE</b><span>Coach Josh, then Teagan Kavan</span></button>
+    <button class="mode fx" data-m="locker"><i>&#x1F392;</i><b>LOCKER ROOM</b><span>Hair, glasses and unlocks</span></button>
+  </div>
+</div>
+
 <div id="select" class="screen hidden">
   <div id="stage"></div>
   <div id="panel">
-    <div class="phead"><img id="selLogo" alt=""><span>CHOOSE YOUR HITTER</span></div>
+    <div class="phead"><button class="back fx" id="btnBack" aria-label="Back">&#x2039;</button><img id="selLogo" alt=""><span id="selTitle">CHOOSE YOUR HITTER</span></div>
     <div id="roster"></div>
     <div id="detail">
       <div id="dNum"></div>
       <div class="dwho"><div id="dName"></div><div id="dPos"></div></div>
       <div id="dBig"><b></b><span></span></div>
     </div>
-    <div id="dTag"></div>
-    <div class="optrow"><div class="seg" id="segDiff"></div></div>
+    <div id="dMove"></div>
+    <div class="optrow" id="h2hRow"><span class="lbl">PLAYERS</span><div class="seg" id="segPlayers"><button class="fx" data-n="2">2</button><button class="fx" data-n="3">3</button><button class="fx" data-n="4">4</button></div></div>
+    <div class="optrow" id="diffRow"><div class="seg" id="segDiff"></div></div>
     <div id="dBlurb"></div>
-    <div class="optrow"><div class="seg" id="segUni"><button class="fx" data-u="white">HOME WHITES</button><button class="fx" data-u="charcoal">CHARCOAL</button></div><div id="dBest"></div></div>
+    <div class="optrow" id="uniRow"><div class="seg" id="segUni"><button class="fx" data-u="white">HOME WHITES</button><button class="fx" data-u="charcoal">CHARCOAL</button></div><div id="dBest"></div></div>
+    <div id="lockerBox">
+      <div id="lkStats"></div>
+      <div class="seg" id="lkTabs"><button class="fx" data-t="hair">HAIR</button><button class="fx" data-t="glasses">GLASSES</button></div>
+      <div id="lkGrid"></div>
+    </div>
     <button class="btn big fx" id="btnPlay">STEP UP TO THE PLATE</button>
   </div>
 </div>
@@ -41,13 +58,18 @@
 <div id="hud" class="hidden">
   <div id="hudTop">
     <div id="chip"><img id="chipImg" alt=""><div><b id="chipNum"></b><span id="chipName"></span><i id="pitchInfo"></i></div></div>
-    <div id="hrBox"><b id="hrN">0</b><span>HOME RUNS</span></div>
-    <div id="rightBox"><div id="score">0</div><div id="outs"></div><div id="fire" class="hidden"></div></div>
+    <div id="hrBox"><b id="hrN">0</b><span id="hrLabel">HOME RUNS</span><div id="bossBar" class="hidden"><img id="bossImg" alt=""><span id="bossName"></span><div id="bossHp"></div></div></div>
+    <div id="rightBox"><div id="score">0</div><div id="outs"></div><div id="pcount" class="hidden"></div><div id="fire" class="hidden"></div></div>
   </div>
   <div id="pop"><div id="popMain"></div><div id="popSub"></div></div>
   <div id="toast"></div>
   <div id="hint"></div>
   <div id="fb"><div id="fbLabel"></div><div id="fbBar"><em id="fbMark"></em></div><div id="fbEnds"><span>EARLY</span><span>LATE</span></div><div id="fbExtra"></div></div>
+  <button id="btnPower" class="hidden"></button>
+  <div id="pitchUI" class="hidden">
+    <div id="pitchBtns"></div>
+    <div id="kzone"><div id="kbox"></div><div id="kmark"></div><div id="kring"></div><div id="khelp">TAP A SPOT TO THROW</div></div>
+  </div>
   <button id="btnPause" class="icon" aria-label="Pause">II</button>
   <button id="btnMute" class="icon" aria-label="Sound"></button>
 </div>
@@ -55,9 +77,18 @@
 <div id="pause" class="screen hidden">
   <div class="rcard small">
     <div class="rtitle">TIME OUT</div>
-    <button class="btn fx" id="btnResume">BACK TO THE BOX</button>
+    <button class="btn fx" id="btnResume">BACK TO THE GAME</button>
     <button class="btn ghost fx" id="btnRestart">START OVER</button>
-    <button class="btn ghost fx" id="btnQuit">CHANGE HITTER</button>
+    <button class="btn ghost fx" id="btnQuit">QUIT TO MENU</button>
+  </div>
+</div>
+
+<div id="inter" class="screen hidden">
+  <div class="rcard">
+    <div class="rtitle" id="iTitle"></div>
+    <div id="iBody"></div>
+    <button class="btn fx" id="iBtn"></button>
+    <button class="btn ghost fx" id="iBtn2"></button>
   </div>
 </div>
 
@@ -65,11 +96,12 @@
   <div class="rcard">
     <div id="rGrade"></div>
     <div id="rName"></div>
-    <div id="rBig"><b id="rHr">0</b><span>HOME RUNS</span></div>
+    <div id="rBig"><b id="rHr">0</b><span id="rBigLabel">HOME RUNS</span></div>
     <div id="rBest"></div>
     <div id="rGrid"></div>
     <button class="btn fx" id="btnAgain">SWING AGAIN</button>
-    <button class="btn ghost fx" id="btnChange">CHANGE HITTER</button>
+    <button class="btn ghost fx" id="btnChange">CHANGE PLAYER</button>
+    <button class="btn ghost fx" id="btnMenu">MAIN MENU</button>
   </div>
   <div class="rcard board">
     <div class="rtitle" id="bTitle">TEAM BOARD</div>

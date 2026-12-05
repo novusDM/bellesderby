@@ -107,7 +107,7 @@
       fit(st.sub || '', 410, 250, 44, 580, '#9fb3ad');
       g.fillStyle = '#16201f'; g.fillRect(410, 280, 580, 130);
       const cell = function (label, val, x) { fit(label, x, 318, 30, 170, '#44eebb'); fit(val, x, 396, 76, 170, '#ffe14d'); };
-      cell('HOME RUNS', String(st.hr || 0), 430); cell('LAST', st.last ? st.last + ' FT' : '---', 620); cell('LONGEST', st.long ? st.long + ' FT' : '---', 810);
+      cell(st.hrLabel || 'HOME RUNS', String(st.hr || 0), 430); cell('LAST', st.last ? st.last + ' FT' : '---', 620); cell('LONGEST', st.long ? st.long + ' FT' : '---', 810);
     }
     boardTex.needsUpdate = true;
   }
@@ -231,6 +231,22 @@
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(279, 262, 1.2, 40, 1, true, a[0], a[1]), new THREE.MeshLambertMaterial({ color: 0x1d2024, side: THREE.DoubleSide }));
       roof.position.y = 56; scene.add(roof);
     });
+    // behind home plate (you look this way in Pitch Mode): backstop wall, grandstand, press box
+    const bwT = fenceTexture(); bwT.repeat.set(-2, 1);
+    const bw = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 5, 40, 1, true, -1.9, 3.8), new THREE.MeshBasicMaterial({ map: bwT, side: THREE.DoubleSide }));
+    bw.position.y = 9.5; scene.add(bw);
+    const bw0 = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 7, 40, 1, true, -1.9, 3.8), new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide })); // plain dark backdrop so the ball shows up
+    bw0.position.y = 3.5; scene.add(bw0);
+    const hs = new THREE.Mesh(new THREE.CylinderGeometry(84, 42, 25, 44, 1, true, -1.75, 3.5), standMat);
+    hs.position.y = 12 + 12.5; scene.add(hs);
+    for (let row = 0; row < 10; row++) {
+      const r = 45 + row * 3.9, n = Math.floor(r * 3.5 / 2.5);
+      for (let i = 0; i < n; i++) if (Math.random() < 0.85) { const th = -1.75 + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * 3.5; places.push([Math.sin(th) * r, 12 + (r - 42) * 0.595 + 1.2, Math.cos(th) * r]); }
+    }
+    const pbx = new THREE.Mesh(new THREE.BoxGeometry(64, 11, 8), new THREE.MeshLambertMaterial({ color: 0x1b1d20 })); pbx.position.set(0, 43, 88); scene.add(pbx);
+    const pc2 = cv(512, 64), pg2 = pc2.getContext('2d'); pg2.fillStyle = '#0b0f11'; pg2.fillRect(0, 0, 512, 64); pg2.font = 'bold 44px ' + BD.FONT; pg2.textAlign = 'center'; pg2.textBaseline = 'middle';
+    pg2.fillStyle = '#ffffff'; pg2.fillText('TEXAS', 150, 34); pg2.fillStyle = '#44eebb'; pg2.fillText('BELLES', 340, 34);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(58, 7.2), new THREE.MeshBasicMaterial({ map: tex(pc2), fog: false })); sign.position.set(0, 43, 83.9); sign.rotation.y = Math.PI; scene.add(sign);
     crowd = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), places.length);
     const cc = new THREE.Color();
     places.forEach(function (p, i) { crowdData.push({ x: p[0], y: p[1], z: p[2], ph: Math.random() * 6.28, sp: 6 + Math.random() * 5 }); crowd.setColorAt(i, cc.setHex(cols[(Math.random() * cols.length) | 0])); });
@@ -291,7 +307,7 @@
 
     // light towers
     const gT = glowTexture('rgba(255,255,255,1)', 'rgba(190,255,235,0.55)');
-    [[-112, -232], [112, -232], [-208, -118], [208, -118]].forEach(function (p) {
+    [[-112, -232], [112, -232], [-208, -118], [208, -118], [-78, 62], [78, 62]].forEach(function (p) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.6, 96, 8), dk); pole.position.set(p[0], 48, p[1]); scene.add(pole);
       const rack = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 2), new THREE.MeshBasicMaterial({ color: 0xf4fffb, fog: false })); rack.position.set(p[0], 98, p[1]); rack.lookAt(0, 0, -90); scene.add(rack);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: gT, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
@@ -330,6 +346,33 @@
     r.raining = on;
   };
   S.rainOff = function () { for (const k in rains) rains[k].raining = false; };
+  // A jagged bolt from the sky (Adelina's move). Built as a ribbon so it has real width.
+  let bolt = null, boltT = 0;
+  S.lightning = function (x, z) {
+    const N = 14;
+    if (!bolt) {
+      const g = new THREE.BufferGeometry(), idx = [];
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+      for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      g.setIndex(idx);
+      bolt = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xd8fff2, side: THREE.DoubleSide, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      bolt.frustumCulled = false; scene.add(bolt);
+    }
+    const pa = bolt.geometry.attributes.position;
+    for (let i = 0; i < N; i++) {
+      const t = i / (N - 1), y = 330 * (1 - t), j = i === N - 1 ? 0 : 1, ox = x + (Math.random() - 0.5) * 34 * j, oz = z + (Math.random() - 0.5) * 20 * j, w = 3.2 * (0.5 + t);
+      pa.setXYZ(i * 2, ox - w, y, oz); pa.setXYZ(i * 2 + 1, ox + w, y, oz);
+    }
+    pa.needsUpdate = true; boltT = 0.4;
+    S.burst(x, 6, z, 110, 55, [0.75, 1, 0.92]);
+  };
+  // A little dust tornado (Lainey's move).
+  S.dustDevil = function (x, y, z) {
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * 6.283, r = 1 + Math.random() * 5, up = 8 + Math.random() * 26;
+      sparks.emit(x + Math.cos(a) * r, y + Math.random() * 3, z + Math.sin(a) * r, -Math.sin(a) * 16, up, Math.cos(a) * 16, 0.62, 0.45, 0.28, 0.9 + Math.random() * 0.7, -2);
+    }
+  };
   S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
 
   S.update = function (dt, time) {
@@ -361,6 +404,7 @@
       dummy.rotation.set(0, 0, 0);
       r.mesh.instanceMatrix.needsUpdate = true;
     }
+    if (bolt) { boltT -= dt; bolt.visible = boltT > 0 && Math.sin(boltT * 90) > -0.4; }
     // stadium dressing: flags, searchlights, LED ribbon
     for (let i = 0; i < flags.length; i++) {
       const pa = flags[i].geometry.attributes.position;

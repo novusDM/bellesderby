@@ -74,9 +74,10 @@
     // Original boom-bap loop (4 bars, about 10 seconds): kick, snare, swung hats, bass line, horn stabs, scratches.
     beatUntil: 0,
     boomBap: function () {
-      if (!ctx || ctx.state !== 'running' || A.beatUntil > ctx.currentTime) return;
+      if (!ctx || ctx.state !== 'running') { if (!A.beatOn()) A.beatEnd = performance.now() + 10400; return; }
+      if (A.beatUntil > ctx.currentTime) return;
       const s = 60 / 92 / 4, bars = 4;
-      A.beatUntil = ctx.currentTime + bars * 16 * s;
+      A.beatUntil = ctx.currentTime + bars * 16 * s; A.beatEnd = performance.now() + bars * 16 * s * 1000;
       const kick = [0, 3, 6, 10], snare = [4, 12], bass = [[0, 55], [3, 55], [6, 65.41], [8, 49], [11, 49], [14, 61.74]];
       for (let b = 0; b < bars; b++) {
         const t0 = b * 16 * s;
@@ -88,6 +89,11 @@
         else { A.noise(0.12, 0.3, 'bandpass', 900, 3400, t0 + 13 * s, 0.03); A.noise(0.12, 0.3, 'bandpass', 3400, 800, t0 + 14.2 * s, 0.03); A.noise(0.1, 0.25, 'bandpass', 1000, 3000, t0 + 15.2 * s, 0.03); }
       }
     },
+    beatEnd: 0,
+    beatOn: function () { return performance.now() < A.beatEnd; },
+    zap: function () { A.noise(0.3, 0.7, 'highpass', 3200, 700); A.tone(1900, 0.22, 'sawtooth', 0.22, 180); A.noise(0.9, 0.5, 'lowpass', 300, 60, 0.12); },
+    power: function () { [392, 523, 659, 784, 1046].forEach(function (f, i) { A.tone(f, 0.14, 'square', 0.12, null, i * 0.06); }); },
+    doom: function () { A.tone(82, 0.9, 'sawtooth', 0.3, 60); A.tone(65, 1.1, 'sawtooth', 0.3, 49, 0.45); A.noise(1.4, 0.2, 'lowpass', 200, 60); },
     fanfare: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { A.tone(f, 0.5, 'triangle', 0.22, null, i * 0.11); }); },
     say: function (text) {
       if (A.muted || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;

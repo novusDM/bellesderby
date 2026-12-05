@@ -33,8 +33,8 @@
     const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
-    g.fillStyle = p.shirt ? '#f8f8f6' : U.jersey; g.fillRect(0, 0, W, H);
-    if (!p.shirt) {
+    g.fillStyle = p.kit ? p.kitColor : p.shirt ? '#f8f8f6' : U.jersey; g.fillRect(0, 0, W, H);
+    if (p.kit) { /* plain */ } else if (!p.shirt) {
       g.fillStyle = U.pin;
       for (let x = 8; x < W; x += 16) g.fillRect(x, 0, 2, H);
       g.fillStyle = U.edge; g.fillRect(0, 0, W, 12);
@@ -48,7 +48,13 @@
       if (stroke) { g.lineWidth = size * 0.16; g.strokeStyle = stroke; g.strokeText(s, 0, 0); }
       g.fillStyle = fill; g.fillText(s, 0, 0); g.restore();
     };
-    if (p.shirt) { // plain tee with a slogan, front and back
+    if (p.kit === 'coach') { // black sleeveless hoodie with the diamond logo
+      [0, W].forEach(function (x) { g.save(); g.translate(x, 112); g.rotate(Math.PI / 4); g.strokeStyle = BD.MINT; g.lineWidth = 5; g.strokeRect(-40, -40, 80, 80); g.restore(); text('BELLES', x, 112, 26, 92, '#ffffff', null); });
+      text('COACH', W / 2, 66, 30, 150, '#ffffff', null); text('JOSH', W / 2, 142, 70, 150, BD.MINT, null);
+    } else if (p.kit === 'texas') { // burnt orange, white lettering
+      [0, W].forEach(function (x) { text('TEXAS', x, 96, 50, 150, '#ffffff', '#7a3600'); text(String(p.num), x, 162, 46, 70, '#ffffff', '#7a3600'); });
+      text(BD.jerseyName(p), W / 2, 62, 34, 150, '#ffffff', null); text(String(p.num), W / 2, 158, 120, 150, '#ffffff', '#7a3600');
+    } else if (p.shirt) { // plain tee with a slogan, front and back
       const words = p.shirt.split(' '), l1 = words.slice(0, -1).join(' '), l2 = words[words.length - 1];
       [0, W / 2, W].forEach(function (x) { text(l1, x, 82, 44, 150, BD.MINT, '#1f8f6f'); text(l2, x, 140, 62, 150, BD.MINT, '#1f8f6f'); });
       text(String(p.num), W / 2, 205, 44, 80, BD.MINT, null);
@@ -150,15 +156,6 @@
     for (let i = 4; i < 128; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); }
     return canvasTex(c);
   }
-  function shadeTexture(kind) {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 16;
-    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 16);
-    const cols = kind === 'rainbow' ? ['#ff5fa2', '#ffd24a', '#5fe08a', '#4ab3ff', '#a06bff'] : kind === 'mint' ? ['#0f6b57', '#44eebb', '#d6fff3', '#44eebb', '#0f6b57'] : kind === 'gold' ? ['#8a5a00', '#ffc93c', '#fff3b0', '#ffb300', '#8a5a00'] : ['#1b3fae', '#3fb6ff', '#1b3fae'];
-    cols.forEach(function (col, i) { gr.addColorStop(i / (cols.length - 1), col); });
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 16);
-    return canvasTex(c);
-  }
-
   // Two-bone IK: joint position for a limb from S to T with segment lengths l1, l2, bending toward `pole`.
   const _d = new V3(), _p = new V3(), _q = new THREE.Quaternion();
   function ik(S, T, l1, l2, pole, outJoint, outEnd) {
@@ -182,6 +179,30 @@
     m.quaternion.setFromUnitVectors(UP, _d.divideScalar(len));
   }
 
+  // Wrap-around sport shield: one curved lens hanging from a straight brow bar.
+  const LENS = {
+    shield: ['#ff2e1f', '#ff8a1f', '#ffd84d', '#ff8a1f', '#ff2e1f'], mint: ['#0f6b57', '#44eebb', '#d6fff3', '#44eebb', '#0f6b57'],
+    gold: ['#8a5a00', '#ffc93c', '#fff3b0', '#ffb300', '#8a5a00'], rainbow: ['#ff5fa2', '#ffd24a', '#5fe08a', '#4ab3ff', '#a06bff'],
+    glow: ['#07110e', '#143d32', '#07110e']
+  };
+  const FRAME = { shield: '#18191c', mint: '#44eebb', gold: '#18191c', rainbow: '#f4f4f4', glow: '#44eebb', matrix: '#0c120e', emoji: '#ffd21f' };
+  function shield(s, hg, kind, M) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+    const g = c.getContext('2d'), cols = LENS[kind] || ['#07100b', '#07100b'], gr = g.createLinearGradient(0, 0, 128, 32);
+    cols.forEach(function (col, i) { gr.addColorStop(i / (cols.length - 1), col); });
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 32);
+    g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(34, 0); g.lineTo(22, 32); g.lineTo(8, 32); g.fill();
+    const t = canvasTex(c); s.texs.push(t);
+    const fm = kind === 'glow' ? new THREE.MeshBasicMaterial({ color: FRAME.glow }) : M(FRAME[kind] || '#18191c');
+    const arc = function (tube) { const tg = new THREE.TorusGeometry(0.628, tube, 6, 24, 2.3); tg.rotateX(Math.PI / 2); tg.rotateY(-(Math.PI / 2 - 1.15)); return tg; };
+    mesh(arc(0.036), fm, hg, 0, 0.145, 0);
+    mesh(new THREE.CylinderGeometry(0.622, 0.59, 0.26, 24, 1, true, -1.05, 2.1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }), hg, 0, 0.005, 0);
+    [-1, 1].forEach(function (k) { mesh(geo('shArm', function () { return new THREE.BoxGeometry(0.03, 0.05, 0.46); }), fm, hg, k * 0.605, 0.13, 0.1); });
+    mesh(SPH(), fm, hg, 0, -0.11, 0.6, 0.045, 0.05, 0.03);
+    if (kind === 'glow') s.glow = mesh(arc(0.1), new THREE.MeshBasicMaterial({ color: 0x44eebb, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }), hg, 0, 0.145, 0);
+    if (kind === 'matrix' || kind === 'emoji') s.lensAnim = { kind: kind, g: g, tex: t, t: 0, n: 0, drops: [] };
+  }
+
   function Avatar(p, opts) {
     opts = opts || {};
     const s = this;
@@ -189,6 +210,12 @@
     s.hasHelmet = s.role === 'batter' && opts.helmet !== false;
     s.left = (s.role === 'pitcher' ? p.throws : p.bats) === 'L';
     const U = UNI[opts.uniform || p.uniform] || UNI.white;
+    // locker-room choices override the player's default hair and eyewear
+    const gear = opts.gear || BD.Store.gear(p.id);
+    const hs = s.hairStyle = gear.hair && gear.hair !== 'classic' ? gear.hair : p.hairStyle;
+    const gk = s.glassesKind = gear.glasses && gear.glasses !== 'default' ? gear.glasses : (p.glasses || 'none');
+    const braids = hs === 'dutch' ? 2 : hs === 'triple' ? 3 : hs === 'four' ? 4 : 0, slick = hs === 'slick' || braids > 0;
+    const braidX = function (j) { return (j - (braids - 1) / 2) * (braids === 2 ? 0.36 : braids === 3 ? 0.27 : 0.2); };
     const root = s.root = new THREE.Group(), rig = s.rig = new THREE.Group();
     root.add(rig);
     const bld = p.build || {};
@@ -197,8 +224,8 @@
     rig.scale.set(s.left ? -H : H, H, H);
     s.mats = [];
     const M = function (c, o) { const m = lam(c, o); s.mats.push(m); return m; };
-    const skin = M(p.skin), hair = M(p.hair), jerseyPlain = M(p.shirt ? '#f8f8f6' : p.dirty ? '#5a4634' : U.jersey), dark = M('#1d1f22'), mint = M(BD.MINT);
-    const pantsTex = pinTexture(U.pants, U.pantsPin, p.dirty); pantsTex.repeat.set(3, 1);
+    const skin = M(p.skin), hair = M(p.hair), jerseyPlain = M(p.kit ? p.kitColor : p.shirt ? '#f8f8f6' : p.dirty ? '#5a4634' : U.jersey), dark = M('#1d1f22'), mint = M(BD.MINT);
+    const pantsTex = p.pantsColor ? pinTexture(p.pantsColor, p.pantsColor) : pinTexture(U.pants, U.pantsPin, p.dirty); pantsTex.repeat.set(3, 1);
     const pants = M('#ffffff', { map: pantsTex });
     const jerseyTex = jerseyTexture(p, U, s.left);
     const jersey = M('#ffffff', { map: jerseyTex });
@@ -242,27 +269,38 @@
     });
     const smile = mesh(geo('smile', function () { return new THREE.TorusGeometry(0.12, 0.022, 6, 14, Math.PI); }), M('#7a3b33'), hg, 0, -0.17, 0.555);
     smile.rotation.z = Math.PI; smile.rotation.x = -0.25;
-    // hair: a cap tilted back so the hairline shows, plus the tail
+    // hair: a cap tilted back so the hairline shows. Slick styles pull it tighter and lose the side locks.
     const hc = mesh(geo('haircap', function () { return new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.56); }), hair, hg, 0, 0.02, -0.02, 0.635, 0.66, 0.63);
-    hc.rotation.x = -0.42;
-    mesh(SPH(), hair, hg, -0.545, 0.0, 0.1, 0.09, 0.36, 0.22); mesh(SPH(), hair, hg, 0.545, 0.0, 0.1, 0.09, 0.36, 0.22);
-    if (p.hairStyle === 'bun') mesh(SPH(), hair, hg, 0, 0.3, -0.62, 0.27, 0.27, 0.25);
-    // sunglasses (menu / pitcher look); hidden under the batting helmet cage
-    const onFace = p.shadesOn === 'face';
-    if (p.shades && (onFace || !s.hasHelmet)) { // wrap-around sport shades: worn on the face, or pushed up on the hair
-      const sgG = new THREE.Group(); sgG.rotation.x = onFace ? 0 : -0.62; hg.add(sgG);
-      const sg = mesh(geo('shade', function () { return new THREE.CapsuleGeometry(0.125, 0.5, 4, 10); }), new THREE.MeshBasicMaterial({ map: shadeTexture(p.shades) }), sgG, 0, onFace ? 0.03 : 0.1, onFace ? 0.5 : 0.62);
-      sg.rotation.z = Math.PI / 2; sg.scale.set(onFace ? 1.2 : 1, onFace ? 1.12 : 1, onFace ? 0.5 : 0.4);
-      if (!s.hasHelmet) { const band = mesh(geo('band', function () { return new THREE.TorusGeometry(0.635, 0.028, 6, 28); }), dark, sgG, 0, onFace ? 0.03 : 0.1, 0); band.rotation.x = Math.PI / 2; }
-      if (onFace) s.eyes.forEach(function (e) { e.visible = false; });
+    hc.rotation.x = slick ? -0.58 : -0.42;
+    const hairTop = new THREE.Group(); hg.add(hairTop); // bits that disappear under a helmet or cap
+    if (!slick && hs !== 'short') { mesh(SPH(), hair, hg, -0.545, 0.0, 0.1, 0.09, 0.36, 0.22); mesh(SPH(), hair, hg, 0.545, 0.0, 0.1, 0.09, 0.36, 0.22); }
+    if (hs === 'bun') mesh(SPH(), hair, hg, 0, 0.3, -0.62, 0.27, 0.27, 0.25);
+    for (let j = 0; j < braids; j++) { // braids lying along the scalp, front to nape
+      const x = braidX(j), k = Math.sqrt(1 - Math.pow(x / 0.66, 2));
+      for (let t = 0; t <= 9; t++) { const th = 0.72 + t / 9 * 2.6; mesh(SPH(), hair, hairTop, x, Math.sin(th) * k * 0.675 + 0.02, Math.cos(th) * k * 0.655 - 0.02, 0.085, 0.062, 0.09); }
     }
-    if (p.glasses) {
+    const brimGeo = function () { return geo('brim', function () { return new THREE.CylinderGeometry(0.52, 0.52, 0.05, 18, 1, false, -1.0, 2.0); }); };
+    if (p.beard) {
+      mesh(geo('beard', function () { return new THREE.SphereGeometry(1, 20, 10, Math.PI / 2 - 1.3, 2.6, Math.PI * 0.56, Math.PI * 0.42); }), M(p.beard), hg, 0, 0, 0, 0.618, 0.645, 0.612);
+      smile.position.set(0, -0.2, 0.615); smile.scale.setScalar(0.75);
+    }
+    if (p.cap) {
+      mesh(geo('capCrown', function () { return new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5); }), M(p.cap.crown), hg, 0, 0.13, -0.01, 0.668, 0.6, 0.672);
+      const cb = mesh(brimGeo(), M(p.cap.brim), hg, 0, 0.17, 0.38); cb.rotation.x = 0.1;
+      const lc = document.createElement('canvas'); lc.width = lc.height = 32;
+      const lg = lc.getContext('2d'); lg.font = 'italic bold 30px ' + FONT; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillStyle = BD.MINT; lg.fillText(p.cap.letter, 16, 17);
+      const lt = canvasTex(lc); s.texs.push(lt);
+      const lm = mesh(geo('capLetter', function () { return new THREE.PlaneGeometry(0.26, 0.26); }), new THREE.MeshBasicMaterial({ map: lt, transparent: true }), hg, 0, 0.42, 0.63); lm.rotation.x = -0.55;
+      hairTop.visible = false;
+    }
+    // eyewear
+    if (gk === 'specs') {
       [-1, 1].forEach(function (k) {
         mesh(geo('lensRing', function () { return new THREE.TorusGeometry(0.15, 0.022, 6, 20); }), dark, hg, k * 0.21, 0.02, 0.6);
         const arm = mesh(geo('glArm', function () { return new THREE.BoxGeometry(0.02, 0.03, 0.55); }), dark, hg, k * 0.5, 0.03, 0.32); arm.rotation.y = k * 0.42;
       });
       mesh(geo('glBridge', function () { return new THREE.BoxGeometry(0.14, 0.03, 0.02); }), dark, hg, 0, 0.04, 0.61);
-    }
+    } else if (gk && gk !== 'none') shield(s, hg, gk, M);
     if (p.headphones) { // over-ear headphones (worn right over the batting helmet too)
       const hr = s.hasHelmet ? 0.8 : 0.67, red = M('#e02d2d');
       [-1, 1].forEach(function (k) {
@@ -271,7 +309,7 @@
       });
       mesh(new THREE.TorusGeometry(hr, 0.05, 6, 22, Math.PI), red, hg, 0, -0.03, 0);
     }
-    if (s.role === 'pitcher') { // fielder's face mask
+    if (s.role === 'pitcher' && !p.noMask) { // fielder's face mask
       const cage = M('#dfe6ea');
       for (let i = 0; i < 3; i++) {
         const r = 0.66 - i * 0.03;
@@ -284,7 +322,7 @@
       const shell = M('#24262a', { emissive: '#101214' });
       mesh(geo('helmTop', function () { return new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.46); }), shell, hg, 0, 0.03, -0.01, 0.71, 0.72, 0.72);
       mesh(geo('helmBack', function () { return new THREE.SphereGeometry(1, 24, 8, Math.PI / 2 + 1.0, Math.PI * 2 - 2.0, Math.PI * 0.44, Math.PI * 0.26); }), shell, hg, 0, 0.03, -0.01, 0.71, 0.72, 0.72);
-      const brim = mesh(geo('brim', function () { return new THREE.CylinderGeometry(0.52, 0.52, 0.05, 18, 1, false, -1.0, 2.0); }), shell, hg, 0, 0.2, 0.36);
+      const brim = mesh(brimGeo(), shell, hg, 0, 0.2, 0.36);
       brim.rotation.x = 0.12;
       mesh(SPH(), mint, hg, 0, 0.42, 0.6, 0.09, 0.09, 0.03);
       const cage = M('#3a3d42');
@@ -293,27 +331,27 @@
         bar.geometry.rotateX(Math.PI / 2); bar.geometry.rotateY(-(Math.PI / 2 - 1.0));
       }
       mesh(geo('vbar2', function () { return new THREE.CylinderGeometry(0.02, 0.02, 0.42, 5); }), cage, hg, 0, -0.17, 0.68);
-      hc.visible = false;
+      hc.visible = false; hairTop.visible = false;
     }
-    // ponytail / braid: a little chain with springy physics
-    s.tail = [];
-    if (p.hairStyle !== 'bun') {
-      const braid = p.hairStyle === 'braid', n = braid ? 7 : 5;
-      for (let i = 0; i < n; i++) {
-        const r = braid ? (0.13 - i * 0.008) * (i % 2 ? 0.92 : 1.08) : 0.2 - i * 0.026;
-        s.tail.push({ m: mesh(SPH(), hair, rig, 0, 0, 0, r, braid ? r * 1.15 : r * 1.25, r), pos: new V3(), prev: new V3(), r: r });
-      }
-      s.tailSeg = braid ? 0.2 : 0.22;
-      s.tailAnchor = p.hairStyle === 'pony' && !s.hasHelmet ? new V3(0, 0.56, -0.4) : new V3(0, -0.12, -0.6);
-      if (braid) mesh(SPH(), mint, s.tail[n - 1].m, 0, 0, 0, 1.25, 0.5, 1.25);
-    }
-    s.tailInit = false;
+    // ponytails and braids: little chains with springy physics
+    s.chains = [];
+    const chain = function (n, rad, seg, anchor, braidLook, tie) {
+      const nodes = [];
+      for (let i = 0; i < n; i++) { const r = rad(i); nodes.push({ m: mesh(SPH(), hair, rig, 0, 0, 0, r, r * (braidLook ? 1.15 : 1.25), r), pos: new V3(), prev: new V3() }); }
+      if (tie) mesh(SPH(), mint, nodes[n - 1].m, 0, 0, 0, 1.25, 0.5, 1.25);
+      s.chains.push({ nodes: nodes, seg: seg, anchor: anchor, init: false });
+    };
+    const braidR = function (i) { return (0.13 - i * 0.008) * (i % 2 ? 0.92 : 1.08); };
+    if (braids) for (let j = 0; j < braids; j++) chain(7, function (i) { return braidR(i) * 0.8; }, 0.18, new V3(braidX(j), -0.3, -0.56), true, true);
+    else if (hs === 'slick') chain(7, function (i) { return 0.125 - i * 0.011; }, 0.2, new V3(0, -0.06, -0.62), false, false);
+    else if (hs === 'braid') chain(7, braidR, 0.2, new V3(0, -0.12, -0.6), true, true);
+    else if (hs === 'pony' || hs === 'ponyLow') chain(5, function (i) { return 0.2 - i * 0.026; }, 0.22, hs === 'pony' && !s.hasHelmet ? new V3(0, 0.56, -0.4) : new V3(0, -0.12, -0.6), false, false);
 
     // limbs: [0] = right side (x-), [1] = left side (x+)
     let armSkin = skin;
     if (p.tattoos) { const tt = tattooTexture(p.skin); s.texs.push(tt); armSkin = M('#ffffff', { map: tt }); }
     const foreL = p.sleeve ? M(p.sleeve) : armSkin, foreR = p.sleeveR ? M(p.sleeveR) : armSkin, handM = p.gloves && s.role === 'batter' ? M(p.gloves) : skin;
-    const sock = M('#1c1d20'), shoe = M('#f1e6da');
+    const sock = p.shorts ? skin : p.longPants ? pants : M('#1c1d20'), shoe = M('#f1e6da');
     s.upper = []; s.lower = []; s.hands = []; s.elbows = []; s.sleeves = []; s.thigh = []; s.shin = []; s.knee = []; s.feet = [];
     for (let i = 0; i < 2; i++) {
       const lowM = i === 1 ? foreL : foreR;
@@ -418,27 +456,45 @@
     if (s.glove) { s.glove.position.copy(s.handPos[1]); s.glove.rotation.y = P.torsoYaw; }
     s.shadow.position.set((s.left ? -1 : 1) * P.hips.x * s.H, 0.03, P.hips.z * s.H);
     if (s.pendant) s.pendant.rotation.y += (dt || 0) * 1.5;
-    // hair tail
-    if (s.tail.length) {
+    // hair chains
+    if (s.chains.length) {
       s.headG.updateMatrix();
-      const an = s._a.copy(s.tailAnchor).applyMatrix4(s.headG.matrix), n = s.tail.length, seg = s.tailSeg;
-      if (!s.tailInit) { s.tailInit = true; for (let i = 0; i < n; i++) { s.tail[i].pos.set(an.x, an.y - seg * i, an.z - 0.05 * i); s.tail[i].prev.copy(s.tail[i].pos); } }
       const h = Math.min(0.033, dt || 0.016);
-      for (let i = 0; i < n; i++) {
-        const q = s.tail[i];
-        if (i === 0) { q.pos.copy(an); continue; }
-        _d.subVectors(q.pos, q.prev).multiplyScalar(0.9);
-        q.prev.copy(q.pos); q.pos.add(_d); q.pos.y -= 34 * h * h;
+      for (let c = 0; c < s.chains.length; c++) {
+        const ch = s.chains[c], N = ch.nodes, n = N.length, seg = ch.seg, an = s._a.copy(ch.anchor).applyMatrix4(s.headG.matrix);
+        if (!ch.init) { ch.init = true; for (let i = 0; i < n; i++) { N[i].pos.set(an.x, an.y - seg * i, an.z - 0.05 * i); N[i].prev.copy(N[i].pos); } }
+        for (let i = 0; i < n; i++) {
+          const q = N[i];
+          if (i === 0) { q.pos.copy(an); continue; }
+          _d.subVectors(q.pos, q.prev).multiplyScalar(0.9);
+          q.prev.copy(q.pos); q.pos.add(_d); q.pos.y -= 34 * h * h;
+        }
+        for (let it = 0; it < 3; it++) for (let i = 1; i < n; i++) {
+          const q = N[i], pr = N[i - 1];
+          _d.subVectors(q.pos, pr.pos); const l = _d.length() || 1e-4; q.pos.copy(pr.pos).addScaledVector(_d, seg / l);
+          _d.subVectors(q.pos, s._head); const hl = _d.length(); if (hl < 0.74) q.pos.copy(s._head).addScaledVector(_d, 0.74 / (hl || 1e-4)); // stay out of the head
+          _p.set(P.hips.x, q.pos.y, P.hips.z); // and out of the back
+          if (q.pos.y < s._head.y - 0.5 && q.pos.y > P.hips.y) { _d.subVectors(q.pos, _p); const tl = _d.length(); if (tl < 0.6) q.pos.copy(_p).addScaledVector(_d, 0.6 / (tl || 1e-4)); }
+        }
+        for (let i = 0; i < n; i++) N[i].m.position.copy(N[i].pos);
       }
-      for (let it = 0; it < 3; it++) for (let i = 1; i < n; i++) {
-        const q = s.tail[i], pr = s.tail[i - 1];
-        _d.subVectors(q.pos, pr.pos); const l = _d.length() || 1e-4; q.pos.copy(pr.pos).addScaledVector(_d, seg / l);
-        _d.subVectors(q.pos, s._head); const hl = _d.length(); if (hl < 0.74) q.pos.copy(s._head).addScaledVector(_d, 0.74 / (hl || 1e-4)); // stay out of the head
-        _p.set(P.hips.x, q.pos.y, P.hips.z); // and out of the back
-        if (q.pos.y < s._head.y - 0.5 && q.pos.y > P.hips.y) { _d.subVectors(q.pos, _p); const tl = _d.length(); if (tl < 0.6) q.pos.copy(_p).addScaledVector(_d, 0.6 / (tl || 1e-4)); }
-      }
-      for (let i = 0; i < n; i++) s.tail[i].m.position.copy(s.tail[i].pos);
     }
+    // animated lenses and glowing frames
+    if (s.lensAnim) {
+      const L = s.lensAnim, g = L.g;
+      L.t += dt || 0;
+      if (L.kind === 'matrix' && L.t > 0.07) {
+        L.t = 0; g.fillStyle = 'rgba(2,14,7,0.3)'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#5dff8f'; g.font = 'bold 7px monospace';
+        for (let i = 0; i < 21; i++) { if (L.drops[i] === undefined || L.drops[i] > 36 + Math.random() * 40) L.drops[i] = -Math.random() * 12; L.drops[i] += 4; g.fillText('0123456789ABCDEF'[(Math.random() * 16) | 0], i * 6 + 1, L.drops[i]); }
+        L.tex.needsUpdate = true;
+      } else if (L.kind === 'emoji' && (L.t > 1.1 || !L.n)) {
+        L.t = 0; L.n++;
+        const E = ['😎', '🔥', '⚡', '💣', '🥎', '👑', '💚', '😜'], e = E[L.n % E.length];
+        g.fillStyle = '#16171b'; g.fillRect(0, 0, 128, 32); g.font = '22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 38, 17); g.fillText(e, 90, 17);
+        L.tex.needsUpdate = true;
+      }
+    }
+    if (s.glow) s.glow.material.opacity = 0.38 + Math.sin(s.t * 5) * 0.22;
   };
 
   // ---------------- batter ----------------
@@ -554,6 +610,7 @@
     P.headYaw = 0; P.headPitch = 0.05;
     s.apply(dt);
   };
+  Avatar.prototype.setHeight = function (h) { this.H = h; this.rig.scale.set(this.left ? -h : h, h, h); this.shadow.scale.set(1.25 * h, 1.25 * h, 1); };
   Avatar.prototype.handWorld = function (i, out) { return this.rig.localToWorld(out.copy(this.handPos[i])); };
   Avatar.prototype.dispose = function () {
     if (this.root.parent) this.root.parent.remove(this.root);

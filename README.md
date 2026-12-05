@@ -1,7 +1,7 @@
 # Texas Belles Home Run Derby
 
 A 3D home run derby for the Texas Belles. Pick a hitter, step up to the plate, and see how many you can
-put over the fence before 10 outs. Runs in any modern browser on a phone, tablet, laptop or TV.
+put over the fence before 10 outs, pitch to your teammates, or take on the bosses. Runs in any modern browser on a phone, tablet, laptop or TV.
 Plain static site: no build step, no server code, no tracking.
 
 ## Play
@@ -9,28 +9,41 @@ Plain static site: no build step, no server code, no tracking.
 - **Locally:** open `index.html` in a browser, or serve the folder with `python3 -m http.server 8000`.
 - **Hosted:** deploy the repo root to any static host (Netlify: no build command, publish directory `.`).
 
-## How it works
+## Game modes
 
-- **10 outs per round.** Anything that is not a home run is an out. Taking a ball outside the zone is free.
+- **Home Run Derby:** 10 outs. Anything that is not a home run is an out. Taking a ball outside the zone is free.
+- **Head to Head:** 2 to 4 players pass the phone. Everyone gets 6 outs and the same pitch sequence.
+- **Pitch Mode:** be one of the four pitchers. Pick a pitch, tap a spot in the zone box, then tap again as the
+  ring closes for a clean release. Mixing speeds and hitting the edges gets strikeouts. 9 outs.
+- **Boss Battle:** homers knock down Coach Josh (fast heater, sky-high rainbow curve), then Teagan Kavan
+  (80 mph with flames). 10 outs per boss.
+- **Locker Room:** hairstyles and glasses per player, unlocked by career homers, bells and beating bosses.
+
+## Hitting
+
 - **Timing:** tap/click/press when the mint ring closes on the ball. Early pulls the ball, late pushes it.
 - **Aim (All-Star and Legend):** move the white circle onto the ball. Slightly under it lifts the ball.
 - **Fire:** 3 homers in a row doubles points, 6 in a row triples them.
+- **Power-ups:** every 3rd homer hands you one (Mega Bat, Slow-Mo, Magnet). Tap the button, press E, or use the d-pad.
+- **Signature moves:** every player has one; it is shown on her card.
 - **Ring the bell:** hit the big bell over the scoreboard for a bonus.
-- Best scores are saved per hitter and difficulty in that browser only.
+- Best scores, career totals and locker choices are saved in that browser only.
 
-| | Swing | Aim | Pause |
+| | Swing / throw | Aim | Pause |
 |---|---|---|---|
 | Touch | tap (tap where the ball is) | tap position | pause button |
 | Mouse | click | move the mouse | Esc or P |
 | Keyboard | Space or Enter | arrow keys / WASD | Esc or P |
-| Controller | any face button, bumper or trigger | left stick | Start |
+| Controller | any face button | left stick | Start |
 
+In Pitch Mode, keys 1-3 (or bumpers/triggers on a controller) change the pitch.
 M toggles sound. The PA announcer uses the browser's built-in speech, so the voice varies by device.
 
 ## Editing the roster
 
 Everything about the players lives in [`js/data.js`](js/data.js): names, numbers, positions, batting side,
-hair, skin tone, uniform, bat colour. The jersey back shows `last` when it is a full name, otherwise `first`.
+hair, skin tone, uniform, bat colour, signature move, pitches. Bosses and the locker catalogue (with unlock
+requirements) are in the same file. The jersey back shows `last` when it is a full name, otherwise `first`.
 
 ## Code map
 
