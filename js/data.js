@@ -18,7 +18,7 @@
   // chain, guards, shirt (text on a plain white tee), dirty, sleeve / sleeveR (left / right arm),
   // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo' | 'wood'.
   BD.ROSTER = [
-    { id: 'adelina', first: 'Adelina', last: 'M.', num: 23, pos: 'LHP', bats: 'L', throws: 'L', pitcher: true,
+    { id: 'adelina', first: 'Adelina', last: 'M.', num: 23, pos: 'LHP', bats: 'R', throws: 'L', pitcher: true,
       big: '327', bigLabel: 'CAREER STRIKEOUTS', tag: 'Left Hand. Big Impact. All Heart.',
       skin: SKIN.light, hair: HAIR.dark, hairStyle: 'pony', uniform: 'white', bat: '#e9eef2', gloves: null, glasses: 'mint', tattoos: true },
     { id: 'ava', first: 'Ava', last: 'W.', num: 33, pos: 'RHP', bats: 'L', throws: 'R', pitcher: true,

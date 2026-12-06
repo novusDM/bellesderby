@@ -233,8 +233,6 @@
     [-1, 1].forEach(function (k) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 34, 8), new THREE.MeshBasicMaterial({ color: 0xffe14d }));
       pole.position.set(k * 141.4, 17, -141.4); scene.add(pole);
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(210, FENCE_H), new THREE.MeshBasicMaterial({ color: 0x26282b, side: THREE.DoubleSide }));
-      wall.position.set(k * (141.4 - 46), FENCE_H / 2, -141.4 + 95); wall.rotation.y = k * -1.12; scene.add(wall);
     });
 
     // LED ribbon text (scrolls)
@@ -266,17 +264,18 @@
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(279, 262, 1.2, 40, 1, true, a[0], a[1]), new THREE.MeshLambertMaterial({ color: 0x1d2024, side: THREE.DoubleSide }));
       roof.position.y = 56; scene.add(roof);
     });
-    // behind home plate (you look this way in Pitch Mode): backstop wall, grandstand, press box
+    // behind home plate (you look this way in Pitch Mode): backstop wall, grandstand, press box.
+    // Kept to an arc tight enough that its ends never poke into the menu and batting views.
     const bwT = fenceTexture(); bwT.repeat.set(-2, 1);
-    const bw = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 5, 40, 1, true, -1.9, 3.8), new THREE.MeshBasicMaterial({ map: bwT, side: THREE.DoubleSide }));
+    const bw = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 5, 40, 1, true, -1.4, 2.8), new THREE.MeshBasicMaterial({ map: bwT, side: THREE.DoubleSide }));
     bw.position.y = 9.5; scene.add(bw);
-    const bw0 = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 7, 40, 1, true, -1.9, 3.8), new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide })); // plain dark backdrop so the ball shows up
+    const bw0 = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 7, 40, 1, true, -1.4, 2.8), new THREE.MeshBasicMaterial({ color: 0x1a1c1f, side: THREE.DoubleSide })); // plain dark backdrop so the ball shows up
     bw0.position.y = 3.5; scene.add(bw0);
-    const hs = new THREE.Mesh(new THREE.CylinderGeometry(84, 42, 25, 44, 1, true, -1.75, 3.5), standMat);
+    const hs = new THREE.Mesh(new THREE.CylinderGeometry(84, 42, 25, 44, 1, true, -1.45, 2.9), standMat);
     hs.position.y = 12 + 12.5; scene.add(hs);
     for (let row = 0; row < 10; row++) {
-      const r = 45 + row * 3.9, n = Math.floor(r * 3.5 / 2.5);
-      for (let i = 0; i < n; i++) if (Math.random() < 0.85) { const th = -1.75 + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * 3.5; places.push([Math.sin(th) * r, 12 + (r - 42) * 0.595 + 1.2, Math.cos(th) * r]); }
+      const r = 45 + row * 3.9, n = Math.floor(r * 2.9 / 2.5);
+      for (let i = 0; i < n; i++) if (Math.random() < 0.85) { const th = -1.45 + (i + 0.5 + (Math.random() - 0.5) * 0.3) / n * 2.9; places.push([Math.sin(th) * r, 12 + (r - 42) * 0.595 + 1.2, Math.cos(th) * r]); }
     }
     const pbx = new THREE.Mesh(new THREE.BoxGeometry(64, 11, 8), new THREE.MeshLambertMaterial({ color: 0x1b1d20 })); pbx.position.set(0, 43, 88); scene.add(pbx);
     const pc2 = cv(512, 64), pg2 = pc2.getContext('2d'); pg2.fillStyle = '#0b0f11'; pg2.fillRect(0, 0, 512, 64); pg2.font = 'bold 44px ' + BD.FONT; pg2.textAlign = 'center'; pg2.textBaseline = 'middle';
