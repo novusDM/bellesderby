@@ -29,7 +29,7 @@
       skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'ponyLow', uniform: 'charcoal', bat: '#bfe6f5', gloves: '#3aa0e8', shirt: 'BE LIKE BERK' },
     { id: 'charlotte', first: 'Charlotte', last: 'C.', num: 3, pos: '2B / OF / P', bats: 'R', throws: 'R', pitcher: true,
       big: '.419', bigLabel: 'SEASON BATTING AVG', tag: 'Quick Hands. Big Impact. All Heart.',
-      skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'braid', uniform: 'charcoal', bat: '#ffffff', gloves: null, glasses: 'specs', guards: true, build: { h: 0.75, w: 0.8 }, batArt: 'blocks', batGrip: '#f2f2f2' },
+      skin: SKIN.tan, hair: HAIR.dark, hairStyle: 'braid', uniform: 'charcoal', bat: '#ffffff', gloves: null, glasses: 'specs', guards: true, build: { h: 0.85, w: 0.8 }, batArt: 'blocks', batGrip: '#f2f2f2' },
     { id: 'harper', first: 'Harper', last: 'M.', num: 17, pos: 'RHP', bats: 'R', throws: 'R', pitcher: true,
       big: '280', bigLabel: 'CAREER STRIKEOUTS', tag: 'Right Hand. Big Impact. All Heart.',
       skin: SKIN.fair, hair: HAIR.brown, hairStyle: 'pony', uniform: 'charcoal', bat: '#131316', gloves: null, glasses: 'gold', sleeveR: '#ffffff', build: { h: 1.12 }, batArt: 'arcade' },
