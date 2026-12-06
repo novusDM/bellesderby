@@ -560,7 +560,7 @@
       let am = 0, fo = 60, ra = 60;
       if (st === 'bossdown') { am = 0.9; fo = 22; ra = 40; }
       else if (st === 'hit' || st === 'after' || st === 'over' || st === 'intro') am = 0;
-      else if (pm) { am = 0.85; fo = 66; ra = 30; }
+      else if (pm) { am = 0.7; fo = 66; ra = 34; }
       f.amount += (am - f.amount) * Math.min(1, dt * 4); f.focus = fo; f.range = ra;
     },
 

@@ -11,7 +11,7 @@
     'void main(){',
     '  vec3 c = (texture2D(tDiffuse, vUv + px * vec2(-1.0, -1.0)).rgb + texture2D(tDiffuse, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(tDiffuse, vUv + px * vec2(-1.0, 1.0)).rgb + texture2D(tDiffuse, vUv + px * vec2(1.0, 1.0)).rgb) * 0.25;',
     '  float l = max(c.r, max(c.g, c.b));',
-    '  gl_FragColor = vec4(c * smoothstep(0.74, 1.0, l), 1.0);',
+    '  gl_FragColor = vec4(c * smoothstep(0.8, 1.0, l), 1.0);',
     '}'].join('\n');
   const BLUR = [
     'uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;',
@@ -48,7 +48,7 @@
       const mk = function (frag, uniforms) { return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: uniforms, depthTest: false, depthWrite: false }); };
       mBright = mk(BRIGHT, { tDiffuse: { value: null }, px: { value: new THREE.Vector2() } });
       mBlur = mk(BLUR, { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } });
-      mOut = mk(OUT, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, tDepth: { value: null }, near: { value: 0.3 }, far: { value: 4000 }, focus: { value: 20 }, range: { value: 80 }, amount: { value: 0 }, bloom: { value: 0.6 } });
+      mOut = mk(OUT, { tScene: { value: null }, tBloom: { value: null }, tBlur: { value: null }, tDepth: { value: null }, near: { value: 0.3 }, far: { value: 4000 }, focus: { value: 20 }, range: { value: 80 }, amount: { value: 0 }, bloom: { value: 0.5 } });
       quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBright); quad.frustumCulled = false; qScene.add(quad);
       depthOK = !!renderer.capabilities.isWebGL2;
       const m = /[?&]q=([0-2])/.exec(location.search), saved = BD.Store.data.opts.q;

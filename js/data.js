@@ -4,6 +4,9 @@
   'use strict';
   const BD = window.BD = window.BD || {};
   BD.MINT = '#44eebb';
+  // Body style: 'real' = athletic proportions and proper faces, 'toy' = the original big-head look.
+  // To go back for good, change 'real' to 'toy' on the next line. To compare quickly, add ?toy to the address.
+  BD.STYLE = /[?&]toy\b/.test(location.search) ? 'toy' : 'real';
   BD.CHAR = '#353535';
 
   // Looks are generic visible traits (hair colour/style, skin tone, gear) plus the team's own in-jokes.

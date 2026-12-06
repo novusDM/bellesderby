@@ -19,7 +19,7 @@
       return;
     }
     // the stadium: one strong bank of lights that throws real shadows, soft fill from the sky, mint rim from behind
-    sc.add(new THREE.HemisphereLight(0xeaf4ff, 0x5d7068, 1.55));
+    sc.add(new THREE.HemisphereLight(0xeaf4ff, 0x66796f, 1.75));
     const sun = new THREE.DirectionalLight(0xfff6e6, 2.35); sun.position.set(34, 95, 58); sun.target.position.set(0, 0, -21); sc.add(sun); sc.add(sun.target);
     const sh = sun.shadow, c = sh.camera;
     c.left = -34; c.right = 34; c.top = 42; c.bottom = -42; c.near = 20; c.far = 220; c.updateProjectionMatrix();
@@ -37,7 +37,8 @@
       thumbCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     }
     const av = new BD.Avatar(p, { helmet: false }), h = av.H * (1 - 0.045 * av.bow), k = av.left ? -1 : 1;
-    thumbCam.position.set(0.5 * h * k, 4.4 * h, 4.3 * h); thumbCam.lookAt(-0.05 * h * k, 4.2 * h, 0); // frame the head whatever her height
+    const hd = BD.HEAD, zf = 0.3 + 0.7 * hd.s, cy = 2 + hd.y;                                              // frame the head whatever her height or head size
+    thumbCam.position.set(0.5 * h * k * zf, (cy + 0.2 * zf) * h, 4.3 * h * zf); thumbCam.lookAt(-0.05 * h * k * zf, cy * h, 0);
     av.noBlob = true; av.shadow.visible = false; thumbScene.add(av.root);
     for (let i = 0; i < 45; i++) av.updateShowcase(1 / 60);
     thumbR.render(thumbScene, thumbCam);

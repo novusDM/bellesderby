@@ -44,12 +44,18 @@ Everything about the players lives in [`js/data.js`](js/data.js): names, numbers
 hair, skin tone, uniform, bat colour, signature move, pitches. Bosses and the locker catalogue (with unlock
 requirements) are in the same file. The jersey back shows `last` when it is a full name, otherwise `first`.
 
+## Graphics
+
+- **Picture quality** has three levels, switched from the pause menu (GRAPHICS): BEST (real shadows, glow, soft background blur), GOOD (shadows and glow) and FAST (plain). A slow phone steps down by itself; picking a level by hand pins it.
+- **Body style**: players use athletic proportions and detailed faces. To go back to the original big-head look, change `BD.STYLE` from `'real'` to `'toy'` near the top of `js/data.js`. Add `?toy` to the address to compare without changing anything.
+
 ## Code map
 
 | File | Role |
 |---|---|
 | `js/data.js` | Roster, difficulty settings, saved records |
 | `js/avatar.js` | 3D player builder and animation (batting swing, windmill pitch, menu pose) |
+| `js/fx.js` | Picture pass: glow, background blur, vignette, and the quality levels |
 | `js/stadium.js` | Field, fence, crowd, scoreboard, lights, flags, sky, particles |
 | `js/game.js` | Pitching, swing timing and aim, ball flight, scoring, cameras |
 | `js/ui.js`, `js/main.js` | Menus and HUD; boot, input and main loop |
