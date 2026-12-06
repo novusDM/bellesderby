@@ -16,6 +16,7 @@
   BD.UNI = UNI;
 
   const lam = function (c, o) { return new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})); };
+  const gloss = function (c, shine, o) { return new THREE.MeshPhongMaterial(Object.assign({ color: c, shininess: shine, specular: 0x666666 }, o || {})); }; // hard shiny things: helmets, bats, frames
   const GEO = {};
   const geo = function (k, f) { return GEO[k] || (GEO[k] = f()); };
   const SPH = function () { return geo('sph', function () { return new THREE.SphereGeometry(1, 20, 14); }); };
@@ -203,7 +204,7 @@
     g.fillStyle = gr; g.fillRect(0, 0, 128, 32);
     g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(34, 0); g.lineTo(22, 32); g.lineTo(8, 32); g.fill();
     const t = canvasTex(c); s.texs.push(t);
-    const fm = kind === 'glow' ? new THREE.MeshBasicMaterial({ color: FRAME.glow }) : M(FRAME[kind] || '#18191c');
+    const fm = kind === 'glow' ? new THREE.MeshBasicMaterial({ color: FRAME.glow }) : M(FRAME[kind] || '#18191c', 70);
     const arc = function (tube) { const tg = new THREE.TorusGeometry(0.628, tube, 6, 24, 2.3); tg.rotateX(Math.PI / 2); tg.rotateY(-(Math.PI / 2 - 1.15)); return tg; };
     mesh(arc(0.036), fm, hg, 0, 0.145, 0);
     mesh(new THREE.CylinderGeometry(0.622, 0.59, 0.26, 24, 1, true, -1.05, 2.1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }), hg, 0, 0.005, 0);
@@ -234,6 +235,7 @@
     rig.scale.set(s.left ? -H : H, H, H);
     s.mats = [];
     const M = function (c, o) { const m = lam(c, o); s.mats.push(m); return m; };
+    const MG = function (c, shine, o) { const m = gloss(c, shine, o); s.mats.push(m); return m; };
     const skin = M(p.skin), hair = M(p.hair), jerseyPlain = M(p.kit ? p.kitColor : p.shirt ? '#f8f8f6' : p.dirty ? '#5a4634' : U.jersey), dark = M('#1d1f22'), mint = M(BD.MINT);
     const pantsTex = p.pantsColor ? pinTexture(p.pantsColor, p.pantsColor) : pinTexture(U.pants, U.pantsPin, p.dirty); pantsTex.repeat.set(3, 1);
     const pants = M('#ffffff', { map: pantsTex });
@@ -248,7 +250,7 @@
     tm.scale.set(Wd, 1, 0.78 * Wd);
     mesh(SPH(), jerseyPlain, tg, 0, 1.36, 0, 0.58 * Wd, 0.25, 0.45 * Wd);
     mesh(geo('belt', function () { return new THREE.CylinderGeometry(0.515, 0.515, 0.11, 24); }), dark, tg, 0, 0.1, 0).scale.set(Wd, 1, 0.78 * Wd);
-    const gold = M('#ffcf3a', { emissive: '#7a5200' });
+    const gold = MG('#ffcf3a', 80, { emissive: '#7a5200', specular: 0xfff0b0 });
     if (p.guards) mesh(SPH(), mint, tg, 0, 0.92, 0.4 * Wd, 0.34 * Wd, 0.36, 0.13); // chest guard
     if (p.chain) { // chunky gold chain with a diamond-studded soccer ball
       for (let i = 0; i < 24; i++) {
@@ -310,9 +312,9 @@
         const arm = mesh(geo('glArm', function () { return new THREE.BoxGeometry(0.02, 0.03, 0.55); }), dark, hg, k * 0.5, 0.03, 0.32); arm.rotation.y = k * 0.42;
       });
       mesh(geo('glBridge', function () { return new THREE.BoxGeometry(0.14, 0.03, 0.02); }), dark, hg, 0, 0.04, 0.61);
-    } else if (gk && gk !== 'none') shield(s, hg, gk, M);
+    } else if (gk && gk !== 'none') shield(s, hg, gk, MG);
     if (p.headphones) { // over-ear headphones (worn right over the batting helmet too)
-      const hr = s.hasHelmet ? 0.8 : 0.67, red = M('#e02d2d');
+      const hr = s.hasHelmet ? 0.8 : 0.67, red = MG('#e02d2d', 70);
       [-1, 1].forEach(function (k) {
         const cup = mesh(geo('cup', function () { return new THREE.CylinderGeometry(0.24, 0.24, 0.14, 18); }), red, hg, k * hr, -0.05, 0); cup.rotation.z = Math.PI / 2;
         const pad = mesh(geo('cupPad', function () { return new THREE.CylinderGeometry(0.2, 0.2, 0.08, 18); }), dark, hg, k * (hr - 0.08), -0.05, 0); pad.rotation.z = Math.PI / 2;
@@ -329,7 +331,7 @@
       mesh(geo('vbar', function () { return new THREE.CylinderGeometry(0.018, 0.018, 0.4, 5); }), cage, hg, 0, -0.18, 0.66);
     }
     if (s.hasHelmet) {
-      const shell = M('#24262a', { emissive: '#101214' });
+      const shell = MG('#24262a', 140, { emissive: '#0c0d0f', specular: 0x4a4a4a });
       mesh(geo('helmTop', function () { return new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.46); }), shell, hg, 0, 0.03, -0.01, 0.71, 0.72, 0.72);
       mesh(geo('helmBack', function () { return new THREE.SphereGeometry(1, 24, 8, Math.PI / 2 + 1.0, Math.PI * 2 - 2.0, Math.PI * 0.44, Math.PI * 0.26); }), shell, hg, 0, 0.03, -0.01, 0.71, 0.72, 0.72);
       const brim = mesh(brimGeo(), shell, hg, 0, 0.2, 0.36);
@@ -409,7 +411,7 @@
           return prof(pts);
         });
         let bm;
-        if (p.batArt) { const bt = batTexture(p); s.texs.push(bt); bm = M('#ffffff', { map: bt }); } else bm = M(p.bat, { emissive: p.bat, emissiveIntensity: 0.12 });
+        if (p.batArt) { const bt = batTexture(p); s.texs.push(bt); bm = MG('#ffffff', p.batArt === 'wood' ? 18 : 60, { map: bt, specular: p.batArt === 'wood' ? 0x222222 : 0x555555 }); } else bm = MG(p.bat || '#d9dde0', 60, { emissive: p.bat || '#d9dde0', emissiveIntensity: 0.12 });
         mesh(bGeo, bm, bg);
       }
     } else {
@@ -417,6 +419,8 @@
     }
     s.shadow = mesh(geo('shadow', function () { return new THREE.CircleGeometry(1, 24); }), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }), root, 0, 0.03, 0, 1.25 * H, 1.25 * H, 1);
     s.shadow.rotation.x = -Math.PI / 2; s.shadow.renderOrder = 2;
+    // everything solid throws a real shadow and catches one (the dark blob underneath is the fallback when shadows are off)
+    root.traverse(function (o) { if (o.isMesh && o !== s.shadow && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
 
     s.pose = {
       hips: new V3(0, 2, 0), hipsYaw: 0, torsoYaw: 0, lean: 0, side: 0, headYaw: 0, headPitch: 0, headTilt: 0,
@@ -465,6 +469,7 @@
     if (s.bat) { s.bat.position.copy(P.batPos); s.bat.quaternion.setFromUnitVectors(UP, P.batDir); }
     if (s.glove) { s.glove.position.copy(s.handPos[1]); s.glove.rotation.y = P.torsoYaw; }
     s.shadow.position.set((s.left ? -1 : 1) * P.hips.x * s.H, 0.03, P.hips.z * s.H);
+    if (!s.noBlob) s.shadow.visible = !(BD.FX && BD.FX.quality >= 1);
     if (s.pendant) s.pendant.rotation.y += (dt || 0) * 1.5;
     // hair chains
     if (s.chains.length) {

@@ -46,7 +46,12 @@
 
     init: function (sc, cam) {
       scene = sc; camera = cam;
-      ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshLambertMaterial({ color: 0xe6ff3a, emissive: 0x6f7d10 }));
+      const bc = document.createElement('canvas'); bc.width = 256; bc.height = 128; // optic-yellow softball with red stitching
+      const bg = bc.getContext('2d'); bg.fillStyle = '#e6ff3a'; bg.fillRect(0, 0, 256, 128);
+      bg.strokeStyle = '#d5252b'; bg.lineWidth = 5; bg.setLineDash([3, 5]);
+      [0, 1].forEach(function (j) { bg.beginPath(); for (let x = 0; x <= 256; x += 4) { const y = 64 + (j ? -1 : 1) * (26 + 22 * Math.cos(x / 256 * Math.PI * 4)); if (x) bg.lineTo(x, y); else bg.moveTo(x, y); } bg.stroke(); });
+      ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(bc), emissive: 0x4c560b, shininess: 22, specular: 0x333333 }));
+      ball.castShadow = true;
       ball.visible = false; scene.add(ball);
       ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
       ballShadow.rotation.x = -Math.PI / 2; ballShadow.visible = false; ballShadow.renderOrder = 2; scene.add(ballShadow);
@@ -484,7 +489,7 @@
         halo.position.copy(ball.position); halo.scale.setScalar(G.state === 'hit' ? 0.045 : G.pitch.fire ? 0.05 : 0.022);
         halo.material.color.setHex(G.state === 'flight' && G.pitch.fire ? 0xff7a1a : G.state === 'hit' && (G.onFire() || G.res.perfect) ? 0x66ffd0 : 0xffffff);
       }
-      ballShadow.visible = ball.visible; if (ball.visible) { const br = Math.hypot(ball.position.x, ball.position.z); ballShadow.position.set(ball.position.x, br > 208 ? -5 : 0.04, ball.position.z); }
+      ballShadow.visible = ball.visible && !(BD.FX.quality >= 1 && Math.abs(ball.position.x) < 34 && ball.position.z > -62 && ball.position.z < 20); if (ball.visible) { const br = Math.hypot(ball.position.x, ball.position.z); ballShadow.position.set(ball.position.x, br > 208 ? -5 : 0.04, ball.position.z); }
 
       // players
       if (bat) {
@@ -550,6 +555,13 @@
       if (BD.shake > 0) { camera.position.x += rnd(-1, 1) * BD.shake * 0.5; camera.position.y += rnd(-1, 1) * BD.shake * 0.5; BD.shake = Math.max(0, BD.shake - dt * 1.6); }
       camera.lookAt(look);
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 5)); camera.updateProjectionMatrix();
+      // background blur: pitching and boss close-ups get a soft crowd; while the ball is in the air everything stays sharp
+      const f = BD.FX.dof, st = G.state;
+      let am = 0, fo = 60, ra = 60;
+      if (st === 'bossdown') { am = 0.9; fo = 22; ra = 40; }
+      else if (st === 'hit' || st === 'after' || st === 'over' || st === 'intro') am = 0;
+      else if (pm) { am = 0.85; fo = 66; ra = 30; }
+      f.amount += (am - f.amount) * Math.min(1, dt * 4); f.focus = fo; f.range = ra;
     },
 
     finish: function () {

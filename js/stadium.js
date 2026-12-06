@@ -40,6 +40,17 @@
     g.fillStyle = '#ffffff';
     [[42.43, -42.43], [-42.43, -42.43], [0, -84.85]].forEach(function (b) { g.save(); g.translate(X(b[0]), Z(b[1])); g.rotate(Math.PI / 4); g.fillRect(-1.1 * k, -1.1 * k, 2.2 * k, 2.2 * k); g.restore(); });
     g.fillRect(X(-1), Z(-43.25), 2 * k, 0.5 * k);
+    // worn patches, then the pool of light the towers throw (bright infield, darker toward the corners)
+    for (let i = 0; i < 520; i++) {
+      const x = Math.random() * N, y = Math.random() * N, r = (4 + Math.random() * 22) * k, a = 0.035 + Math.random() * 0.05;
+      const pg = g.createRadialGradient(x, y, 0, x, y, r); pg.addColorStop(0, (i % 2 ? 'rgba(255,255,220,' : 'rgba(0,20,10,') + a + ')'); pg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = pg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'multiply';
+    const lg = g.createRadialGradient(X(0), Z(-95), 40 * k, X(0), Z(-95), 330 * k);
+    lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.45, '#e9efe9'); lg.addColorStop(0.72, '#aebbb2'); lg.addColorStop(1, '#5b6a62');
+    g.fillStyle = lg; g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = 'source-over';
     return tex(c);
   }
   function plateTexture() { // crisp close-up around home plate
@@ -48,14 +59,33 @@
     const gr = g.createRadialGradient(N / 2, N / 2, N * 0.3, N / 2, N / 2, N * 0.5);
     gr.addColorStop(0, 'rgba(168,116,74,1)'); gr.addColorStop(0.75, 'rgba(168,116,74,1)'); gr.addColorStop(1, 'rgba(168,116,74,0)');
     g.fillStyle = gr; g.fillRect(0, 0, N, N);
-    g.fillStyle = 'rgba(0,0,0,0.05)';
-    for (let i = 0; i < 2600; i++) { const a = Math.random() * 6.28, r = Math.random() * 15; g.fillRect(X(Math.cos(a) * r), Z(Math.sin(a) * r), 2 + Math.random() * 3, 2); }
+    g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 9000; i++) { // raked dirt: fine light and dark flecks, plus scuffed patches in the boxes
+      const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 19.5;
+      g.fillStyle = i % 3 ? 'rgba(40,20,5,' + (0.04 + Math.random() * 0.08) + ')' : 'rgba(255,225,190,' + (0.04 + Math.random() * 0.07) + ')';
+      g.fillRect(X(Math.cos(a) * r), Z(Math.sin(a) * r), 1.5 + Math.random() * 3.5, 1.5 + Math.random() * 2);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = X((i % 2 ? 1 : -1) * (1.3 + Math.random() * 2.8)), y = Z(-3.5 + Math.random() * 6.5), r = (0.5 + Math.random() * 1.1) * k;
+      const pg = g.createRadialGradient(x, y, 0, x, y, r); pg.addColorStop(0, 'rgba(70,40,18,0.09)'); pg.addColorStop(1, 'rgba(70,40,18,0)');
+      g.fillStyle = pg; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
     g.strokeStyle = '#f6f6f2'; g.lineWidth = 0.28 * k;
     [-1, 1].forEach(function (s) { g.strokeRect(X(s > 0 ? 1.2 : -4.2), Z(-4), 3 * k, 7 * k); });
     g.beginPath(); g.moveTo(X(0.9), Z(-0.9)); g.lineTo(X(15), Z(-15)); g.moveTo(X(-0.9), Z(-0.9)); g.lineTo(X(-15), Z(-15)); g.stroke();
     g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 0.08 * k;
     g.beginPath(); g.moveTo(X(-0.71), Z(-0.71)); g.lineTo(X(0.71), Z(-0.71)); g.lineTo(X(0.71), Z(0)); g.lineTo(X(0), Z(0.71)); g.lineTo(X(-0.71), Z(0)); g.closePath(); g.fill(); g.stroke();
     return tex(c);
+  }
+  function grainTexture() { // tiling speckle, multiplied over the whole field so grass and dirt are not flat up close
+    const N = 256, c = cv(N, N), g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data;
+    for (let i = 0; i < N * N; i++) {
+      const y = (i / N) | 0, v = 232 + (Math.random() - 0.5) * 46 + (Math.random() < 0.06 ? -34 : 0) + Math.sin(y * 0.9 + Math.random()) * 5;
+      d[i * 4] = v * 0.98; d[i * 4 + 1] = v; d[i * 4 + 2] = v * 0.95; d[i * 4 + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const t = tex(c, true); t.repeat.set(170, 170); return t;
   }
   function fenceTexture() {
     const c = cv(1024, 64), g = c.getContext('2d');
@@ -188,6 +218,11 @@
     far.rotation.x = -Math.PI / 2; far.position.y = -0.2; scene.add(far);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ map: plateTexture(), transparent: true, depthWrite: false }));
     plate.rotation.x = -Math.PI / 2; plate.position.y = 0.02; plate.renderOrder = 1; scene.add(plate);
+    const grain = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ map: grainTexture(), blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, fog: false }));
+    grain.rotation.x = -Math.PI / 2; grain.position.set(0, 0.03, -120); grain.renderOrder = 1.2; scene.add(grain);
+    // real shadows land on this invisible sheet around the infield (the field itself is a flat painted texture)
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(72, 88), new THREE.ShadowMaterial({ opacity: 0.5, depthWrite: false }));
+    catcher.rotation.x = -Math.PI / 2; catcher.position.set(0, 0.04, -21); catcher.renderOrder = 1.5; catcher.receiveShadow = true; scene.add(catcher);
 
     // outfield fence + rail + foul poles
     const arc0 = Math.PI * 0.75, arcL = Math.PI * 0.5;

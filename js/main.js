@@ -11,10 +11,21 @@
   function fail(msg) { const e = $('err'); e.classList.remove('hidden'); e.innerHTML = '<div><h2>Could not start</h2><p>' + msg + '</p></div>'; }
   window.addEventListener('error', function (e) { if (mode === 'boot') fail('Script error: ' + (e.message || '') + '<br><small>' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '') + '</small>'); });
 
-  function addLights(sc) {
-    sc.add(new THREE.HemisphereLight(0xffffff, 0x7f918b, 2.3));
-    const d = new THREE.DirectionalLight(0xffffff, 1.7); d.position.set(30, 80, 70); sc.add(d);
-    const rim = new THREE.DirectionalLight(0x44eebb, 1.1); rim.position.set(-40, 30, -80); sc.add(rim);
+  function addLights(sc, main) {
+    if (!main) { // flat, even light for the little card portraits
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x7f918b, 2.3));
+      const d = new THREE.DirectionalLight(0xffffff, 1.7); d.position.set(30, 80, 70); sc.add(d);
+      const rim = new THREE.DirectionalLight(0x44eebb, 1.1); rim.position.set(-40, 30, -80); sc.add(rim);
+      return;
+    }
+    // the stadium: one strong bank of lights that throws real shadows, soft fill from the sky, mint rim from behind
+    sc.add(new THREE.HemisphereLight(0xeaf4ff, 0x5d7068, 1.55));
+    const sun = new THREE.DirectionalLight(0xfff6e6, 2.35); sun.position.set(34, 95, 58); sun.target.position.set(0, 0, -21); sc.add(sun); sc.add(sun.target);
+    const sh = sun.shadow, c = sh.camera;
+    c.left = -34; c.right = 34; c.top = 42; c.bottom = -42; c.near = 20; c.far = 220; c.updateProjectionMatrix();
+    sh.mapSize.set(2048, 2048); sh.bias = -0.0005; sh.normalBias = 0.05; sh.radius = 2.5;
+    sun.castShadow = BD.FX.quality >= 1; BD.FX.sun = sun;
+    const rim = new THREE.DirectionalLight(0x44eebb, 1.15); rim.position.set(-40, 30, -80); sc.add(rim);
   }
 
   // Small portraits for cards and HUD chips, rendered from the same 3D avatars (redone when gear changes).
@@ -27,7 +38,7 @@
     }
     const av = new BD.Avatar(p, { helmet: false }), h = av.H * (1 - 0.045 * av.bow), k = av.left ? -1 : 1;
     thumbCam.position.set(0.5 * h * k, 4.4 * h, 4.3 * h); thumbCam.lookAt(-0.05 * h * k, 4.2 * h, 0); // frame the head whatever her height
-    av.shadow.visible = false; thumbScene.add(av.root);
+    av.noBlob = true; av.shadow.visible = false; thumbScene.add(av.root);
     for (let i = 0; i < 45; i++) av.updateShowcase(1 / 60);
     thumbR.render(thumbScene, thumbCam);
     try { BD.thumbs[p.id] = thumbR.domElement.toDataURL('image/png'); } catch (e) { }
@@ -189,6 +200,7 @@
     $('btnResume').addEventListener('click', function () { setMode('game'); });
     $('btnRestart').addEventListener('click', function () { mode = 'select'; setMode('game'); });
     $('btnQuit').addEventListener('click', function () { match = null; setMode('modes'); });
+    $('btnGfx').addEventListener('click', function () { BD.FX.setQuality((BD.FX.quality + 2) % 3, true); gfxLabel(); });
     $('btnAgain').addEventListener('click', function () { setMode('game'); });
     $('btnChange').addEventListener('click', function () { setMode('select'); });
     $('btnMenu').addEventListener('click', function () { setMode('modes'); });
@@ -239,7 +251,7 @@
     let pr = Math.min(window.devicePixelRatio || 1, 2);
     const maxPx = 2560 * 1440;
     if (w * h * pr * pr > maxPx) pr = Math.sqrt(maxPx / (w * h));
-    renderer.setPixelRatio(pr * scale); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(pr * scale); renderer.setSize(w, h, false); BD.FX.resize();
     camera.aspect = w / h; camera.updateProjectionMatrix();
     G.resize(w / h);
   }
@@ -256,14 +268,18 @@
       const D = Math.min(30, Math.max(13, visH / (2 * Math.tan(27 * Math.PI / 180))));
       camera.fov = Math.min(80, 2 * Math.atan(visH / (2 * D)) * 180 / Math.PI); camera.position.set(0, 3.25, D); camera.lookAt(0, 2.95, 0);
       camera.setViewOffset(w, h, w / 2 - (st.left + st.width / 2), h / 2 - (st.top + st.height / 2), w, h);
+      const f = BD.FX.dof; f.focus = D + 5; f.range = 45; f.amount = 0.9;                 // she is sharp, the ballpark behind her goes soft
     } else {
       const a = time * 0.07;
       camera.fov = G.portrait ? 62 : 46;
       camera.position.set(Math.sin(a) * 24, 23 + Math.sin(time * 0.2) * 3, 26 + Math.cos(a) * 8); camera.lookAt(0, 30, -236);
       camera.updateProjectionMatrix();
       if (Math.random() < dt * 0.25) S.fireworks(1);
+      BD.FX.dof.amount = 0;
     }
   }
+
+  function gfxLabel() { $('btnGfx').textContent = 'GRAPHICS: ' + BD.FX.label(); }
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -274,12 +290,16 @@
     else if (mode !== 'pause') menuCamera(dt);
     S.update(mode === 'pause' ? 0 : dt, time);
     if (BD.camOverride) { const o = BD.camOverride; camera.clearViewOffset(); camera.position.set(o.pos[0], o.pos[1], o.pos[2]); camera.lookAt(o.look[0], o.look[1], o.look[2]); camera.fov = o.fov || 30; camera.updateProjectionMatrix(); } // test hook
-    renderer.render(scene, camera);
+    BD.FX.render(scene, camera);
     fpsT += dt; fpsN++;
     if (fpsT >= 1) {
       BD.fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
       slow = BD.fps < 40 && !document.hidden ? slow + 1 : 0;
-      if (slow >= 3 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; resize(); }
+      if (slow >= 3 && time > 6) {                              // too slow: first drop the fancy picture, then the resolution
+        const F = BD.FX;
+        if (!F.locked && F.quality > 0) { F.setQuality(F.quality - 1); gfxLabel(); slow = 0; }
+        else if (scale > 0.55) { scale = Math.max(0.55, scale - 0.15); slow = 0; resize(); }
+      }
     }
   }
 
@@ -300,13 +320,15 @@
     scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x08181a, 0.0011);
     camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.3, 4000);
     BD.camera = camera;
-    addLights(scene);
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    BD.FX.init(renderer);
+    addLights(scene, true);
     BD.ROSTER.concat(BD.BOSSES).forEach(BD.makeThumb);
     S.build(scene);
     G.init(scene, camera);
     UI.init();
     initInput();
-    addEventListener('resize', resize); resize();
+    addEventListener('resize', resize); resize(); gfxLabel();
     setMode('title');
     BD.ready = true;
     requestAnimationFrame(frame);
