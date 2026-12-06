@@ -47,12 +47,12 @@
 
     refreshSelect: function () {
       const s = UI.sel, m = UI.mode, d = BD.DIFFS[s.diff];
-      if (m === 'pitch' && !s.player.arsenal) { s.player = BD.ROSTER.filter(function (q) { return q.arsenal; })[0]; s.uniform = s.player.uniform; BD.onPickPlayer(); }
+      if ((m === 'pitch' && !s.player.arsenal) || (m === 'boss' && s.player.boss)) { s.player = BD.ROSTER.filter(function (q) { return m === 'boss' ? !q.boss : q.arsenal; })[0]; s.uniform = s.player.uniform; BD.onPickPlayer(); } // a boss can't fight himself
       const p = s.player;
       opts.player = p.id; opts.diff = s.diff; BD.Store.save();
       $('select').classList.toggle('locker', m === 'locker');
       $('selTitle').textContent = m === 'h2h' ? 'PLAYER ' + (UI.h2h.picks.length + 1) + ' OF ' + UI.h2h.n + ': PICK A HITTER' : TITLES[m];
-      document.querySelectorAll('#roster .card').forEach(function (c) { c.classList.toggle('sel', c.dataset.id === p.id); c.classList.toggle('off', m === 'pitch' && !BD.byId(c.dataset.id).arsenal); });
+      document.querySelectorAll('#roster .card').forEach(function (c) { c.classList.toggle('sel', c.dataset.id === p.id); const q = BD.byId(c.dataset.id); c.classList.toggle('off', (m === 'pitch' && !q.arsenal) || (m === 'boss' && !!q.boss)); });
       document.querySelectorAll('#segDiff button').forEach(function (b) { b.classList.toggle('on', b.dataset.d === s.diff); });
       document.querySelectorAll('#segUni button').forEach(function (b) { b.classList.toggle('on', b.dataset.u === s.uniform); });
       document.querySelectorAll('#segPlayers button').forEach(function (b) { b.classList.toggle('on', +b.dataset.n === UI.h2h.n); });

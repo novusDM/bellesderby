@@ -308,6 +308,7 @@
       if (mv === 'pickle' && tn < -0.1 && tn > -0.85 && dist < 0.75 && Math.random() < (G.picklePct === undefined ? 0.4 : G.picklePct)) { ev = 172; la = 34 * Math.PI / 180; ph = G.side * rnd(20, 33) * Math.PI / 180; drag = 0; special = 'pickle'; }
       // Ava: low liners get smashed like a serve.
       else if (mv === 'ace' && la < 0.35 && la > 0.07 && q > 0.5) { ev += 24; special = 'ace'; }
+      else if (mv === 'dad') ev += 7;   // Coach Josh: dad strength
       G.pitchPos(G.contactAt, tmp);
       const vel = function () { return new V3(Math.sin(ph) * Math.cos(la) * ev, Math.sin(la) * ev, -Math.cos(ph) * Math.cos(la) * ev); };
       let v0 = vel(), res = simulate(tmp, v0, drag);

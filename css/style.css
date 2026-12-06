@@ -28,7 +28,7 @@ button { font-family: var(--f); letter-spacing: .04em; cursor: pointer; }
 #panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.3vmin; padding: 1.6vmin 3vmin 2vmin 6vmin; background: linear-gradient(90deg, rgba(8, 12, 14, 0), rgba(8, 12, 14, .93) 13%); overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
 .phead { display: flex; align-items: center; gap: 1.5vmin; font-size: clamp(18px, 4vmin, 36px); font-style: italic; }
 .phead img { height: 2.1em; }
-#roster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vmin; }
+#roster { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2vmin; }
 .card { position: relative; height: 17.5vh; border-radius: 1.6vmin; border: 2px solid #24302f; background: radial-gradient(circle at 50% 35%, #1f3a35, #10171a 75%); overflow: hidden; padding: 0; color: #fff; }
 .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .card .cnum { position: absolute; left: .35em; top: .15em; font-size: clamp(14px, 3.4vmin, 30px); color: var(--mint); font-style: italic; text-shadow: 0 2px 0 #000; }

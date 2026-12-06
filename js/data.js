@@ -13,7 +13,7 @@
   const HAIR = { blonde: '#dcb86a', honey: '#c99a58', brown: '#6e4a2e', dark: '#33241c' };
   // Extras: build {h: height x, w: width x, bow: bow legs}, glasses (default eyewear: an id from BD.GLASSES), tattoos, headphones,
   // chain, guards, shirt (text on a plain white tee), dirty, sleeve / sleeveR (left / right arm),
-  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo'.
+  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo' | 'wood'.
   BD.ROSTER = [
     { id: 'adelina', first: 'Adelina', last: 'M.', num: 23, pos: 'LHP', bats: 'L', throws: 'L', pitcher: true,
       big: '327', bigLabel: 'CAREER STRIKEOUTS', tag: 'Left Hand. Big Impact. All Heart.',
@@ -69,6 +69,13 @@
       glasses: 'none', build: { h: 1.22, w: 1.02 },
       say: 'Final boss. From the University of Texas. Teagan Kavan!', blurb: '80 mph. On fire. Good luck.' }
   ];
+
+  // Coach Josh is also a pickable hitter (the same entry as boss one). He bats in his cap with a mint wooden bat.
+  Object.assign(BD.BOSSES[0], {
+    big: 'HC', bigLabel: 'HEAD COACH', tag: 'Coach. Big Impact. All Heart.', bat: '#44eebb', batArt: 'wood', batGrip: '#2c9f7d', noHelmet: true, arsenal: null,
+    move: { id: 'dad', name: 'DAD STRENGTH', desc: 'Everything he squares up carries a little farther.' }
+  });
+  BD.ROSTER.push(BD.BOSSES[0]);
 
   // Locker room catalogue. An item is open when it is free, it is that player's own default look,
   // or the requirement is met (career homers / perfect hits by that player on this device, or a boss beaten).

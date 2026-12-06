@@ -136,6 +136,16 @@
         g.fillStyle = '#ffe9b0'; [356, 338].forEach(function (y) { g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fill(); });
       });
       g.fillStyle = pink; g.fillRect(0, 0, 128, 26); g.fillRect(0, 468, 128, 44);
+    } else if (p.batArt === 'wood') { // stained wood: long grain lines, a knot, a burned-in label
+      for (let i = 0; i < 46; i++) {
+        const x = Math.random() * 128, w = 0.6 + Math.random() * 1.6;
+        g.strokeStyle = 'rgba(20,110,84,' + (0.18 + Math.random() * 0.3) + ')'; g.lineWidth = w;
+        g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (Math.random() - 0.5) * 10, 170, x + (Math.random() - 0.5) * 10, 340, x + (Math.random() - 0.5) * 8, 512); g.stroke();
+      }
+      g.strokeStyle = 'rgba(20,110,84,0.55)'; g.lineWidth = 1.5;
+      [[40, 120], [100, 300]].forEach(function (k) { for (let r = 2; r < 10; r += 2.5) { g.beginPath(); g.ellipse(k[0], k[1], r, r * 2.2, 0, 0, 6.3); g.stroke(); } });
+      [32, 96].forEach(function (x) { along('COACH', x, 215, 30, '#2c2e31', 1.3, null); });
+      g.fillStyle = '#2c2e31'; g.fillRect(0, 372, 128, 5); g.fillRect(0, 384, 128, 3);
     } else if (p.batArt === 'kryo') { // icy aqua-to-blue fade with marbling
       const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#9af2de'); gr.addColorStop(0.5, '#6fd3ee'); gr.addColorStop(1, '#3a9fea');
       g.fillStyle = gr; g.fillRect(0, 0, 128, 512);
@@ -207,7 +217,7 @@
     opts = opts || {};
     const s = this;
     s.p = p; s.role = opts.role || 'batter';
-    s.hasHelmet = s.role === 'batter' && opts.helmet !== false;
+    s.hasHelmet = s.role === 'batter' && opts.helmet !== false && !p.noHelmet;
     s.left = (s.role === 'pitcher' ? p.throws : p.bats) === 'L';
     const U = UNI[opts.uniform || p.uniform] || UNI.white;
     // locker-room choices override the player's default hair and eyewear
