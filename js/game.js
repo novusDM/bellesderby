@@ -20,7 +20,11 @@
     FAST: { name: 'FASTBALL', T: 0.62, bx: 0, by: 0, arc: 0.3 },
     CHANGE: { name: 'CHANGEUP', T: 0.92, bx: 0, by: 0, arc: 1.3 },
     CURVE: { name: 'CURVE', T: 0.72, bx: 1.2, by: -0.3, arc: 0.6 },
-    DROP: { name: 'DROP BALL', T: 0.68, bx: 0, by: -1.25, arc: 0.9 }
+    DROP: { name: 'DROP BALL', T: 0.68, bx: 0, by: -1.25, arc: 0.9 },
+    // Coach Josh only
+    NASTY: { name: 'NASTY CURVE', T: 1.55, bx: 0.7, by: 0, arc: 11.5 },          // the sky-high rainbow
+    ZIGZAG: { name: 'ZIG ZAG', T: 0.82, bx: 0, by: 0, arc: 0.5, zig: 1.7 },       // swerves side to side all the way in
+    SLOWMO: { name: 'SLO-MO CHANGEUP', T: 1.65, bx: 0, by: 0, arc: 2.6 }          // floats in forever
   };
   // Power-ups: earned every 3 homers, used when the player chooses. n = how many pitches they last.
   const PU = BD.POWERUPS = {
@@ -195,7 +199,8 @@
       const p = G.pitch, s = t / p.T, R = p.rel, T = p.tgt, ax = T.x - p.bx, ay = T.y - p.by;
       if (s <= 1) {
         const b = Math.pow(s, 2.3);
-        return out.set(R.x + (ax - R.x) * s + p.bx * b, R.y + (ay - R.y) * s + p.by * b + p.arc * 4 * s * (1 - s), R.z + (ZC - R.z) * s);
+        const zz = p.zig ? p.zig * Math.asin(Math.sin(s * Math.PI * 5)) * (2 / Math.PI) * Math.min(1, (1 - s) * 5) : 0;   // triangle wave that settles onto the target
+        return out.set(R.x + (ax - R.x) * s + p.bx * b + zz, R.y + (ay - R.y) * s + p.by * b + p.arc * 4 * s * (1 - s), R.z + (ZC - R.z) * s);
       }
       const e = s - 1;
       return out.set(T.x + ((ax - R.x) + 2.3 * p.bx) * e, T.y + ((ay - R.y) + 2.3 * p.by - 4 * p.arc) * e, ZC + (ZC - R.z) * e);
@@ -221,7 +226,7 @@
       const er = ((1 - q) * 0.95 + 0.04) * Math.sqrt(Math.random()), ea = Math.random() * 6.283;
       const x = G.pTarget.x + Math.cos(ea) * er, y = G.pTarget.y + Math.sin(ea) * er, T = def.T * (1.07 - 0.1 * q);
       G.pitch = {
-        name: def.name, key: G.player.arsenal[G.pSel], T: T, t: 0, arc: def.arc, bx: def.bx * hand, by: def.by, tgt: new V3(x, y, ZC), rel: new V3(), wMul: 1,
+        name: def.name, key: G.player.arsenal[G.pSel], T: T, t: 0, arc: def.arc, bx: def.bx * hand, by: def.by, zig: def.zig || 0, tgt: new V3(x, y, ZC), rel: new V3(), wMul: 1,
         inZone: Math.abs(x) <= ZONE.x + 0.1 && y >= ZONE.y0 - 0.1 && y <= ZONE.y1 + 0.1, mph: Math.round(36 / T * 0.6818 * 1.45)
       };
       G.plan = G.cpuPlan();
@@ -235,7 +240,7 @@
       const skill = (d.key === 'rookie' ? 0.25 : d.key === 'allstar' ? 0.45 : 0.62) + Math.min(0.12, G.batIdx * 0.015);
       const cx = p.tgt.x / ZONE.x, cy = (p.tgt.y - 2.55) / 1.0, edge = Math.max(Math.abs(cx), Math.abs(cy)), outside = Math.max(0, edge - 1);
       let fooled = 0.22 * G.relQ;
-      if (p.bx || p.by) fooled += 0.15;                                   // breaking stuff
+      if (p.bx || p.by || p.zig) fooled += p.zig ? 0.25 : 0.15;           // breaking stuff
       if (pv) { if (Math.abs(pv.T - p.T) > 0.14) fooled += 0.25; else if (pv.key === p.key && Math.hypot(pv.x - p.tgt.x, pv.y - p.tgt.y) < 0.6) fooled -= 0.2; } // changing speeds works, repeating doesn't
       const hard = clamp(0.12 + 0.42 * Math.min(1, edge) + fooled, 0, 0.95);
       let swingP = p.inZone ? 0.7 + 0.12 * skill - (edge > 0.85 ? 0.22 : 0) : clamp(0.5 - 0.9 * outside + 0.3 * fooled - 0.35 * skill, 0.03, 0.6);

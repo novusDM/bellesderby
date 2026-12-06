@@ -72,7 +72,7 @@
 
   // Coach Josh is also a pickable hitter (the same entry as boss one). He bats in his cap with a mint wooden bat.
   Object.assign(BD.BOSSES[0], {
-    big: 'HC', bigLabel: 'HEAD COACH', tag: 'Coach. Big Impact. All Heart.', bat: '#44eebb', batArt: 'wood', batGrip: '#2c9f7d', noHelmet: true, arsenal: null,
+    big: 'HC', bigLabel: 'HEAD COACH', tag: 'Coach. Big Impact. All Heart.', bat: '#44eebb', batArt: 'wood', batGrip: '#2c9f7d', noHelmet: true, arsenal: ['NASTY', 'ZIGZAG', 'SLOWMO'],
     move: { id: 'dad', name: 'DAD STRENGTH', desc: 'Everything he squares up carries a little farther.' }
   });
   BD.ROSTER.push(BD.BOSSES[0]);
