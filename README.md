@@ -12,7 +12,7 @@ Plain static site: no build step, no server code, no tracking.
 ## Game modes
 
 - **Home Run Derby:** 10 outs. Anything that is not a home run is an out. Taking a ball outside the zone is free.
-- **Head to Head:** 2 to 4 players pass the phone. Everyone gets 6 outs and the same pitch sequence.
+- **Head to Head:** 2 to 4 players pass the phone. Everyone gets 3 outs and the same pitch sequence.
 - **Pitch Mode:** be one of the four pitchers. Pick a pitch, tap a spot in the zone box, then tap again as the
   ring closes for a clean release. Mixing speeds and hitting the edges gets strikeouts. 9 outs.
 - **Boss Battle:** homers knock down Coach Josh (fast heater, sky-high rainbow curve), then Teagan Kavan

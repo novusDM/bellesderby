@@ -64,7 +64,7 @@
       $('dMove').innerHTML = m === 'pitch' ? '<b>PITCHES:</b> ' + p.arsenal.map(function (k) { return BD.PITCH_TYPES[k].name; }).join(' • ') : '<b>★ ' + p.move.name + ':</b> ' + p.move.desc;
       $('dBlurb').textContent = m === 'pitch' ? 'Pick a pitch, tap a spot in the zone, then tap again as the ring closes. 9 outs.' :
         m === 'boss' ? 'Homers knock down each boss. You get 10 outs per boss. ' + d.label + ' controls.' :
-        m === 'h2h' ? 'Everyone gets the same pitches and 6 outs. ' + d.blurb : d.blurb + (d.mult > 1 ? '  Points x' + d.mult + '.' : '');
+        m === 'h2h' ? 'Everyone gets the same pitches and 3 outs. ' + d.blurb : d.blurb + (d.mult > 1 ? '  Points x' + d.mult + '.' : '');
       const b = BD.Store.best(p.id, m === 'pitch' ? 'pitch' : m === 'boss' ? 'boss' : s.diff);
       $('dBest').textContent = b && m !== 'h2h' ? '★ BEST: ' + b.score.toLocaleString() + '  •  ' + b.hr + (m === 'pitch' ? ' K' : ' HR') + (b.long ? '  •  ' + b.long + ' FT' : '') : '';
       $('btnPlay').textContent = m === 'pitch' ? 'TAKE THE CIRCLE' : m === 'boss' ? 'FIGHT THE BOSSES' : m === 'h2h' ? (UI.h2h.picks.length + 1 < UI.h2h.n ? 'LOCK IN' : 'LOCK IN AND PLAY') : 'STEP UP TO THE PLATE';

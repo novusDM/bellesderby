@@ -59,14 +59,14 @@
   BD.setMode = setMode;
 
   function startGame() {
-    if (UI.mode === 'h2h' && match) { const pl = match.players[match.idx]; G.start({ mode: 'h2h', player: pl.player, uniform: pl.uniform, diff: UI.sel.diff, outs: 6, seed: match.seed }); }
+    if (UI.mode === 'h2h' && match) { const pl = match.players[match.idx]; G.start({ mode: 'h2h', player: pl.player, uniform: pl.uniform, diff: UI.sel.diff, outs: 3, seed: match.seed }); }
     else G.start({ mode: UI.mode === 'locker' ? 'derby' : UI.mode, player: UI.sel.player, uniform: UI.sel.uniform, diff: UI.sel.diff });
   }
   // ----- head-to-head: pass the phone -----
   const who = function (pl, i) { return '<div class="who"><img alt="" src="' + (BD.thumbs[pl.player.id] || '') + '"><span>PLAYER ' + (i + 1) + '<br>' + pl.player.first.toUpperCase() + '</span></div>'; };
   function handoff() {
     const i = match.idx, prev = match.results[i - 1];
-    UI.inter(i ? 'PASS THE PHONE' : 'HEAD TO HEAD', (prev ? '<div>Player ' + i + ' hit <b style="color:#44eebb">' + prev.hr + '</b> homers for ' + prev.score.toLocaleString() + ' points</div>' : '') + who(match.players[i], i) + '<small>6 outs. Everyone sees the same pitches.</small>',
+    UI.inter(i ? 'PASS THE PHONE' : 'HEAD TO HEAD', (prev ? '<div>Player ' + i + ' hit <b style="color:#44eebb">' + prev.hr + '</b> homers for ' + prev.score.toLocaleString() + ' points</div>' : '') + who(match.players[i], i) + '<small>3 outs. Everyone sees the same pitches.</small>',
       "I'M READY", function () { setMode('game'); });
     setMode('inter');
   }
