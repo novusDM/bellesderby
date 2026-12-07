@@ -29,12 +29,20 @@
   };
   // Power-ups: earned every 3 homers, used when the player chooses. n = how many pitches they last.
   const PU = BD.POWERUPS = {
-    mega: { name: 'MEGA BAT', icon: '💪', n: 3 },
-    slow: { name: 'SLOW-MO', icon: '⏱️', n: 2 },
-    magnet: { name: 'MAGNET', icon: '🧲', n: 3 }
+    mega: { name: 'MEGA BAT', icon: '💪', n: 3 },            // bigger bat, bigger sweet spot, harder contact
+    rocket: { name: 'ROCKET BALL', icon: '🚀', n: 3 },       // flies 25% farther, 75% farther on a perfect swing
+    magnet: { name: 'MAGNET', icon: '🧲', n: 3 },            // the bat finds the ball: just time it
+    beach: { name: 'BEACH BALL', icon: '🏖️', n: 3 }         // a huge slow-looking ball: early or late still gets good wood on it
   };
+  // Heat: what happens as the homers pile up in one round.
+  const HEAT = [
+    { hr: 10, text: '🎵 10 HOMERS! TURN IT UP!' },
+    { hr: 20, text: '⚡ 20! THE SKY IS ON FIRE!' },
+    { hr: 25, text: '💥 25! THUNDER BAT!' },
+    { hr: 40, text: '🔥 40!! THE FIELD IS ON FIRE!' }
+  ];
 
-  let scene, camera, ball, ballShadow, halo, zoneFrame, ring, reticle, fireAura;
+  let scene, camera, ball, ballShadow, halo, zoneFrame, ring, reticle, fireAura, ballMat, beachMat;
   const tmp = new V3(), tmp2 = new V3(), look = new V3(0, 3.5, -30), camPos = new V3(0, 5.3, 12.5);
   const G = BD.Game = {
     state: 'idle', mode: 'derby', t: 0, timeScale: 1, slowT: 0, aspect: 1.78, baseFov: 40, camCut: false,
@@ -52,7 +60,12 @@
       bg.strokeStyle = '#d5252b'; bg.lineWidth = 5; bg.setLineDash([3, 5]);
       [0, 1].forEach(function (j) { bg.beginPath(); for (let x = 0; x <= 256; x += 4) { const y = 64 + (j ? -1 : 1) * (26 + 22 * Math.cos(x / 256 * Math.PI * 4)); if (x) bg.lineTo(x, y); else bg.moveTo(x, y); } bg.stroke(); });
       ball = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(bc), emissive: 0x4c560b, shininess: 22, specular: 0x333333 }));
-      ball.castShadow = true;
+      ball.castShadow = true; ballMat = ball.material;
+      const ec = document.createElement('canvas'); ec.width = 256; ec.height = 128; // beach ball: six bright panels and white caps
+      const eg = ec.getContext('2d');
+      ['#ff3b3b', '#ffffff', '#ffd23f', '#2f8fff', '#ffffff', '#35d07f'].forEach(function (c, i) { eg.fillStyle = c; eg.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); });
+      eg.fillStyle = '#ffffff'; eg.fillRect(0, 0, 256, 13); eg.fillRect(0, 115, 256, 13);
+      beachMat = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(ec), emissive: 0x333333, shininess: 60, specular: 0x777777 });
       ball.visible = false; scene.add(ball);
       ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.28, 14), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
       ballShadow.rotation.x = -Math.PI / 2; ballShadow.visible = false; ballShadow.renderOrder = 2; scene.add(ballShadow);
@@ -106,6 +119,7 @@
       G.ks = G.balls = G.strikes = G.hitsA = G.walks = G.hrA = G.perfectRel = G.moveUses = 0;
       G.pu = { meter: 0, held: null, active: null, left: 0, last: null };
       G.boss = null; G.bossIdx = -1; G.bossHp = 0; G.bossBeaten = false; G.won = false; G.nextUp = false; G.prev = null; G.partyDue = false; S.rushOff();
+      G.targets = 0; G.setHeat(0);
       G.aim.set(0, 2.6, ZC); G.pitch = null; G.swingT = -1; G.swung = false; G.res = null; G.timeScale = 1;
       if (pm) {
         G.makePitcher(G.player);
@@ -129,7 +143,7 @@
       }, 900);
     },
     stop: function () {
-      G.state = 'idle'; S.rainOff(); S.rushOff(); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
+      G.state = 'idle'; S.rainOff(); S.rushOff(); G.setHeat(0); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
       if (G.batter) { G.batter.dispose(); G.batter = null; }
       if (G.pitcherAv) { G.pitcherAv.dispose(); G.pitcherAv = null; }
     },
@@ -290,7 +304,7 @@
     // ----- contact -----
     resolve: function () {
       const p = G.pitch, d = G.diff, pm = G.mode === 'pitch', pu = pm ? null : G.pu.active;
-      const W = d.W * (p.wMul || 1) * (pu === 'mega' ? 1.3 : pu === 'magnet' ? 1.5 : 1), R = d.R * (pu === 'mega' ? 1.8 : 1), tau = G.contactAt - p.T;
+      const W = d.W * (p.wMul || 1) * (pu === 'mega' ? 1.3 : pu === 'magnet' ? 1.5 : pu === 'beach' ? 1.9 : 1), R = d.R * (pu === 'mega' ? 1.8 : pu === 'beach' ? 1.5 : 1), tau = G.contactAt - p.T;
       G.resolved = true;
       let ax = G.aimAtSwing.x, ay = G.aimAtSwing.y;
       if (!pm) {
@@ -324,19 +338,33 @@
       else if (mv === 'muscle' && G.hr >= 3) ev += 12;   // Kai: mega muscles
       G.pitchPos(G.contactAt, tmp);
       const vel = function () { return new V3(Math.sin(ph) * Math.cos(la) * ev, Math.sin(la) * ev, -Math.cos(ph) * Math.cos(la) * ev); };
-      let v0 = vel(), res = simulate(tmp, v0, drag);
+      let v0 = vel();
+      if (pu === 'rocket' && special !== 'pickle') { // rocket ball: find the launch speed that carries it 25% (perfect: 75%) farther
+        const want = carry(tmp, v0, drag) * (perfect ? 1.75 : 1.25), ev0 = ev;
+        let lo = 1, hi = 3.2;
+        for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; ev = ev0 * m; if (carry(tmp, vel(), drag) < want) lo = m; else hi = m; }
+        ev = ev0 * hi; v0 = vel();
+      }
+      let res = simulate(tmp, v0, drag);
       // Lainey: twice a round a dust devil carries a deep fly over the fence.
       if (mv === 'dirt' && !res.hr && !res.foul && res.landR > 150 && G.moveUses < 2) { G.moveUses++; ev += 20; la = Math.max(la, 0.44); v0 = vel(); res = simulate(tmp, v0, drag); if (res.hr) special = 'dirt'; }
       if (special === 'ace' && !res.hr) special = '';
       G.res = res;
       res.q = q; res.perfect = perfect; res.ev = ev; res.la = la; res.tn = tn; res.done = {}; res.special = special;
       res.carry = special === 'pickle' ? 850 : res.hr ? carry(tmp, v0, drag) : Math.round(res.landR);
+      res.kind = pu;
+      if (res.hr && !pm) { const h = S.targetAt(res.pts, res.dt, res.fenceT); if (h) { res.target = h; res.endT = h.t; } } // it is going to hit something out there
       if (!pm && G.player.batType === 'racket') BD.Audio.tone(320, 0.14, 'triangle', 0.5, 160);
       if (special === 'dirt') S.dustDevil(tmp.x, 0.5, tmp.z);
       G.state = 'hit'; G.hitT = 0; if (pm) G.camCut = true;
-      BD.Audio.crack(q);
+      const thunder = !pm && G.heat >= 3;
+      BD.Audio.crack(pu === 'beach' ? q * 0.4 : q, thunder);
+      if (pu === 'beach') BD.Audio.boing();
+      if (pu === 'rocket') BD.Audio.whoosh();
+      if (thunder) for (let i = 0; i < 40; i++) S.emit(tmp.x, tmp.y, tmp.z, rnd(-16, 16), rnd(-6, 20), rnd(-16, 16), 1, 0.95, 0.5, rnd(0.3, 0.7), 20);
       if (perfect && !pm) { G.perfects++; G.timeScale = 0.22; G.slowT = 0.3; BD.shake = 0.5; }
       else BD.shake = 0.15 + q * 0.2;
+      if (thunder) BD.shake = Math.max(BD.shake, 0.6);
       for (let i = 0; i < 14 + q * 20; i++) S.emit(tmp.x, tmp.y, tmp.z, rnd(-9, 9), rnd(-4, 12), rnd(-9, 9), 1, 1, 0.8, rnd(0.2, 0.5), 20);
       if (!pm) BD.UI.feedback(tn, perfect ? 'PERFECT!' : Math.abs(tn) < 0.3 ? 'GREAT TIMING' : tn < 0 ? 'A LITTLE EARLY' : 'A LITTLE LATE', Math.round(ev * 0.6818) + ' MPH  •  ' + Math.round(la * 180 / Math.PI) + '°');
     },
@@ -344,6 +372,17 @@
       G.outs++; G.streak = 0;
       BD.UI.pop(label, 'OUT ' + G.outs + ' OF ' + G.maxOuts, 'bad');
       BD.UI.hud(G);
+    },
+    // heat level from homers this round: 1 music, 2 sky fire + lightning, 3 thunder bat, 4 field on fire
+    setHeat: function (lv) {
+      G.heat = lv; S.setHeat(lv);
+      BD.Audio.music(lv >= 4 ? 3 : lv >= 2 ? 2 : lv >= 1 ? 1 : 0);
+    },
+    targetHit: function (h) {
+      const d = S.targets[h.i], pts = Math.round(d.pts * G.diff.mult);
+      G.score += pts; G.targets++;
+      S.hitTarget(h.i); BD.Audio.ding(); BD.Audio.cheer(true); S.cheer(4); BD.shake = Math.max(BD.shake, 0.35);
+      BD.UI.toast('🎯 ' + d.label + '  +' + pts.toLocaleString()); BD.UI.hud(G);
     },
     party: function () {
       G.partyDue = false; G.partyQuiet = false; G.state = 'party'; G.t = 0; ball.visible = false;
@@ -372,6 +411,7 @@
       if (mv === 'chomp' && G.hr % 3 === 0) { S.rain('chomp', true); later('🟡 POWER PELLET! CHOMP CHOMP'); }
       if (mv === 'beat' && G.hr % 3 === 0) { BD.Audio.boomBap(); later('🎧 ' + who + ' DROPS THE BEAT!'); }
       if (mv === 'grow' && G.batter.H < 1.3) { G.batter.setHeight(Math.min(1.3, G.batter.H + 0.07)); G.placeBatter(); if (G.hr % 2 === 1) later('📏 GROWTH SPURT!'); }
+      HEAT.forEach(function (h, i) { if (G.hr === h.hr && G.heat < i + 1) { G.setHeat(i + 1); BD.Audio.power(); S.fireworks(8); setTimeout(function () { BD.UI.toast(h.text); }, 1200); } });
       if (mv === 'muscle') {
         if (G.hr === 3) { G.batter.setMuscle(1); BD.Audio.power(); BD.shake = 0.5; later('\uD83D\uDCAA MEGA MUSCLES!'); }
         if (G.hr === 5) G.partyDue = true;   // the crowd comes for him once the ball has landed
@@ -402,8 +442,9 @@
     update: function (rdt) {
       if (G.state === 'idle') return;
       if (G.slowT > 0) { G.slowT -= rdt; if (G.slowT <= 0) G.timeScale = 1; }
-      const pm = G.mode === 'pitch', slowmo = !pm && G.pu.active === 'slow' && G.state === 'flight';
-      const dt = rdt * G.timeScale * (slowmo ? 0.45 : 1), d = G.diff, bat = G.batter, pit = G.pitcherAv;
+      const pm = G.mode === 'pitch', kind = pm ? null : G.pu.active;
+      BD.Audio.musicTick();
+      const dt = rdt * G.timeScale, d = G.diff, bat = G.batter, pit = G.pitcherAv;
       G.t += dt;
       let load = 0, lookAt = null, pPhase = 'set', pU = 0;
 
@@ -461,7 +502,7 @@
       }
       if (G.state === 'wind' || G.state === 'flight' && G.pitch.t <= G.pitch.T + 0.3) {
         if (G.state === 'wind') pit.handWorld(0, tmp); else G.pitchPos(G.pitch.t, tmp);
-        ball.visible = true; ball.position.copy(tmp); ball.rotation.x -= dt * 30;
+        ball.visible = true; ball.position.copy(tmp); ball.rotation.x -= dt * (kind === 'beach' ? 6 : 30);
         lookAt = ball.position;
         if (G.state === 'flight') {
           if (G.pitch.fire) for (let n = 0; n < 4; n++) S.emit(tmp.x + rnd(-0.3, 0.3), tmp.y + rnd(-0.3, 0.3), tmp.z - rnd(0, 1.5), rnd(-2, 2), rnd(0, 5), -rnd(4, 12), 1, rnd(0.35, 0.8), 0.1, rnd(0.18, 0.4), -6);
@@ -473,7 +514,13 @@
         G.hitT += dt;
         const f = Math.min(G.hitT, r.endT) / r.dt, i = Math.min(Math.floor(f), r.pts.length / 3 - 2), k = clamp(f - i, 0, 1), P = r.pts;
         ball.position.set(P[i * 3] + (P[i * 3 + 3] - P[i * 3]) * k, P[i * 3 + 1] + (P[i * 3 + 4] - P[i * 3 + 1]) * k, P[i * 3 + 2] + (P[i * 3 + 5] - P[i * 3 + 2]) * k);
-        ball.visible = G.hitT < r.endT + 0.4; ball.rotation.x += dt * 40;
+        ball.visible = G.hitT < r.endT + (r.target ? 0 : 0.4); ball.rotation.x += dt * (r.kind === 'beach' ? 9 : 40);
+        if (G.hitT < r.endT && (r.kind === 'rocket' || (!pm && G.heat >= 4))) { // rocket exhaust / a ball of flame
+          for (let n = 0; n < 6; n++) S.emit(ball.position.x + rnd(-0.5, 0.5), ball.position.y + rnd(-0.5, 0.5), ball.position.z + rnd(-0.5, 0.5), rnd(-3, 3), rnd(-2, 5), rnd(-3, 3), 1, rnd(0.4, 0.85), 0.1, rnd(0.35, 0.8), -5);
+          for (let n = 0; n < 3; n++) S.emitBig(ball.position.x + rnd(-0.8, 0.8), ball.position.y + rnd(-0.8, 0.8), ball.position.z + rnd(-0.8, 0.8), rnd(-2, 2), rnd(-1, 4), rnd(-2, 2), 1, rnd(0.45, 0.8), 0.08, rnd(0.3, 0.6), -4);
+          if (r.kind === 'rocket') S.emit(ball.position.x, ball.position.y, ball.position.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), 0.7, 0.7, 0.75, 1.1, -2);
+        }
+        if (r.target && G.hitT >= r.target.t && !r.done.target && r.done.hr) { r.done.target = true; G.targetHit(r.target); }
         lookAt = ball.position;
         const fire = G.onFire() || (r.perfect && !pm);
         if (G.hitT < r.endT) for (let n = 0; n < (fire ? 3 : 1); n++) S.emit(ball.position.x + rnd(-0.3, 0.3), ball.position.y + rnd(-0.3, 0.3), ball.position.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), fire ? 0.27 : 0.8, fire ? 0.93 : 0.85, fire ? 0.73 : 0.45, fire ? 0.7 : 0.4, 0);
@@ -502,9 +549,13 @@
         }
       }
       if (G.swingT >= 0) G.swingT += dt;
+      const bk = G.state === 'hit' && G.res ? G.res.kind : kind, beach = bk === 'beach';   // the beach ball stays a beach ball all the way out
+      ball.material = beach ? beachMat : ballMat; ball.scale.setScalar(beach ? 3.4 : 1); ballShadow.scale.setScalar(beach ? 3.4 : 1);
       halo.visible = ball.visible && (G.state === 'hit' || G.state === 'flight');
       if (halo.visible) {
-        halo.position.copy(ball.position); halo.scale.setScalar(G.state === 'hit' ? 0.045 : G.pitch.fire ? 0.05 : 0.022);
+        const blaze = G.state === 'hit' && G.res && (G.res.kind === 'rocket' || (!pm && G.heat >= 4));
+        halo.material.color.setHex(blaze ? 0xff8a2a : 0xffffff);
+        halo.position.copy(ball.position); halo.scale.setScalar(blaze ? 0.085 : G.state === 'hit' ? 0.045 : G.pitch.fire ? 0.05 : 0.022);
         halo.material.color.setHex(G.state === 'flight' && G.pitch.fire ? 0xff7a1a : G.state === 'hit' && (G.onFire() || G.res.perfect) ? 0x66ffd0 : 0xffffff);
       }
       ballShadow.visible = ball.visible && !(BD.FX.quality >= 1 && Math.abs(ball.position.x) < 34 && ball.position.z > -62 && ball.position.z < 20); if (ball.visible) { const br = Math.hypot(ball.position.x, ball.position.z); ballShadow.position.set(ball.position.x, br > 208 ? -5 : 0.04, ball.position.z); }
@@ -527,7 +578,7 @@
         const mag = G.pu.active === 'magnet';
         reticle.visible = (d.aim !== 'auto' && !mag) && playing && !G.swung;
         if (reticle.visible) { reticle.position.copy(G.aim); reticle.userData.ring.scale.setScalar(d.R * 0.55 * (G.pu.active === 'mega' ? 1.8 : 1)); }
-        ring.visible = (d.ring || mag || G.pu.active === 'slow') && G.state === 'flight' && !G.swung && G.pitch.t < G.pitch.T;
+        ring.visible = (d.ring || mag) && G.state === 'flight' && !G.swung && G.pitch.t < G.pitch.T;
         if (ring.visible) {
           const left = Math.max(0, G.pitch.T - LAG - G.pitch.t) / (G.pitch.T - LAG);
           ring.position.copy(G.pitch.tgt); ring.scale.setScalar(0.3 + left * 2.6);
@@ -586,10 +637,10 @@
     },
 
     finish: function () {
-      G.state = 'over'; G.t = 0;
+      G.state = 'over'; G.t = 0; BD.Audio.music(0);
       const p = G.player, pm = G.mode === 'pitch';
       const r = { mode: G.mode, score: Math.max(0, G.score), hr: G.hr, long: G.long, avg: G.hr ? Math.round(G.total / G.hr) : 0, streak: G.bestStreak, perfects: G.perfects, pitches: G.pitches,
-        ks: G.ks, hitsA: G.hitsA, walks: G.walks, hrA: G.hrA, perfectRel: G.perfectRel, won: G.won, bossIdx: G.bossIdx };
+        ks: G.ks, hitsA: G.hitsA, walks: G.walks, hrA: G.hrA, perfectRel: G.perfectRel, won: G.won, bossIdx: G.bossIdx, targets: G.targets };
       if (pm) {
         r.grade = G.ks >= 7 ? 'STRIKEOUT QUEEN' : G.ks >= 4 ? 'ACE' : G.ks >= 2 ? 'SOLID OUTING' : 'ROUGH NIGHT';
         BD.Store.addCareer(p.id, { ks: G.ks });

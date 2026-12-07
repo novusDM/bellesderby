@@ -186,7 +186,7 @@
       $('rHr').textContent = pm ? r.ks : r.hr; $('rBigLabel').textContent = pm ? 'STRIKEOUTS' : 'HOME RUNS';
       $('rBest').textContent = r.isBest ? '★ NEW PERSONAL BEST! ★' : '';
       const cells = pm ? [['SCORE', r.score.toLocaleString()], ['HITS ALLOWED', r.hitsA], ['WALKS', r.walks], ['HOMERS ALLOWED', r.hrA], ['PERFECT RELEASES', r.perfectRel], ['PITCHES', r.pitches]] :
-        [['SCORE', r.score.toLocaleString()], ['LONGEST', r.long ? r.long + ' FT' : '---'], ['AVERAGE', r.avg ? r.avg + ' FT' : '---'], ['BEST STREAK', r.streak], ['PERFECT HITS', r.perfects], r.mode === 'boss' ? ['BOSSES BEATEN', r.won ? 2 : Math.max(0, r.bossIdx)] : ['PITCHES SEEN', r.pitches]];
+        [['SCORE', r.score.toLocaleString()], ['LONGEST', r.long ? r.long + ' FT' : '---'], ['AVERAGE', r.avg ? r.avg + ' FT' : '---'], ['BEST STREAK', r.streak], ['PERFECT HITS', r.perfects], r.mode === 'boss' ? ['BOSSES BEATEN', r.won ? 2 : Math.max(0, r.bossIdx)] : ['TARGETS HIT', r.targets || 0]];
       $('rGrid').innerHTML = cells.map(function (c) { return '<div><b>' + c[1] + '</b><span>' + c[0] + '</span></div>'; }).join('');
       $('btnAgain').textContent = pm ? 'PITCH AGAIN' : r.mode === 'boss' ? 'FIGHT AGAIN' : 'SWING AGAIN';
       const unit = pm ? 'K' : 'HR', label = pm ? 'PITCHING' : r.mode === 'boss' ? 'BOSS BATTLE' : G.diff.label;

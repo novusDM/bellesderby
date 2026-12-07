@@ -24,7 +24,7 @@ Plain static site: no build step, no server code, no tracking.
 - **Timing:** tap/click/press when the mint ring closes on the ball. Early pulls the ball, late pushes it.
 - **Aim (All-Star and Legend):** move the white circle onto the ball. Slightly under it lifts the ball.
 - **Fire:** 3 homers in a row doubles points, 6 in a row triples them.
-- **Power-ups:** every 3rd homer hands you one (Mega Bat, Slow-Mo, Magnet). Tap the button, press E, or use the d-pad.
+- **Power-ups:** every 3rd homer hands you one (Mega Bat, Magnet, Rocket Ball, Beach Ball). Tap the button, press E, or use the d-pad.
 - **Signature moves:** every player has one; it is shown on her card.
 - Best scores, career totals and locker choices are saved in that browser only.
 
@@ -43,6 +43,12 @@ M toggles sound. The PA announcer uses the browser's built-in speech, so the voi
 Everything about the players lives in [`js/data.js`](js/data.js): names, numbers, positions, batting side,
 hair, skin tone, uniform, bat colour, signature move, pitches. Bosses and the locker catalogue (with unlock
 requirements) are in the same file. The jersey back shows `last` when it is a full name, otherwise `first`.
+
+## Derby extras
+
+- **Targets:** a homer that hits something out there scores a bonus (times the difficulty multiplier): bullseyes in the bleachers 500, upper-deck bullseyes 1,000, the scoreboard 750, either centre-field flag 2,500.
+- **Heat (homers in one round):** 10 = music starts. 20 = mint fire in the sky, lightning, bigger music. 25 = "thunder bat": every hit cracks louder with an echo. 40 = the outfield burns, the ball is a fireball, wildest music.
+- **Power-ups** (one every 3 homers, each lasts 3 pitches): Mega Bat, Magnet, Rocket Ball (25% farther, 75% farther on a perfect swing) and Beach Ball (a huge ball with a very forgiving timing window).
 
 ## Leaderboard
 

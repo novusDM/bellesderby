@@ -87,6 +87,30 @@
     g.putImageData(im, 0, 0);
     const t = tex(c, true); t.repeat.set(170, 170); return t;
   }
+  function bullTexture(pts) { // bullseye sign with its value in the middle
+    const N = 256, c = cv(N, N), g = c.getContext('2d');
+    [[126, '#101416'], [118, '#44eebb'], [92, '#f4f4f0'], [66, '#44eebb'], [40, '#101416']].forEach(function (q) { g.fillStyle = q[1]; g.beginPath(); g.arc(N / 2, N / 2, q[0], 0, 6.3); g.fill(); });
+    g.fillStyle = '#ffe14d'; g.font = 'bold ' + (pts >= 1000 ? 34 : 40) + 'px ' + BD.FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(pts), N / 2, N / 2 + 2);
+    return tex(c);
+  }
+  function flameTexture(core, mid, edge) { // a sheet of flame tongues, opaque at the bottom, gone at the top; tiles sideways
+    const W = 256, H = 256, c = cv(W, H), g = c.getContext('2d');
+    for (let pass = 0; pass < 3; pass++) {
+      g.fillStyle = [edge, mid, core][pass];
+      const n = 7, top = [0.02, 0.22, 0.5][pass];
+      g.beginPath(); g.moveTo(0, H);
+      for (let i = 0; i <= n; i++) {
+        const x0 = (i - 0.5) / n * W, x1 = i / n * W, x2 = (i + 0.5) / n * W, tip = H * (top + ((i * 37 + pass * 11) % 10) / 10 * 0.3 + (i === 0 || i === n ? 0.12 : 0));
+        g.lineTo(x0, H * (0.72 + pass * 0.08)); g.bezierCurveTo(x0 + W / n * 0.2, H * 0.5, x1 - W / n * 0.12, tip + H * 0.1, x1, tip); g.bezierCurveTo(x1 + W / n * 0.1, tip + H * 0.16, x2 - W / n * 0.2, H * 0.55, x2, H * (0.72 + pass * 0.08));
+      }
+      g.lineTo(W, H); g.closePath(); g.fill();
+    }
+    // fade the whole sheet out toward the top
+    g.globalCompositeOperation = 'destination-in';
+    const fade = g.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.35, 'rgba(0,0,0,0.55)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fade; g.fillRect(0, 0, W, H);
+    const t = tex(c, true); t.wrapT = THREE.ClampToEdgeWrapping; return t;
+  }
   function fenceTexture() {
     const c = cv(1024, 64), g = c.getContext('2d');
     g.fillStyle = '#26282b'; g.fillRect(0, 0, 1024, 64);
@@ -180,6 +204,7 @@
   };
   const sparks = new Pool(1400, 2.2), big = new Pool(1600, 6.5);
   S.emit = function (x, y, z, vx, vy, vz, r, g, b, life, grav) { sparks.emit(x, y, z, vx, vy, vz, r, g, b, life, grav); };
+  S.emitBig = function (x, y, z, vx, vy, vz, r, g, b, life, grav) { big.emit(x, y, z, vx, vy, vz, r, g, b, life, grav); };   // fat particles: fireballs, rocket exhaust
   const FW = [[0.27, 0.93, 0.73], [1, 1, 1], [1, 0.88, 0.3], [0.5, 1, 0.9]];
   S.burst = function (x, y, z, n, speed, col) {
     const one = col || FW[(Math.random() * FW.length) | 0];
@@ -313,6 +338,25 @@
       const fg = new THREE.PlaneGeometry(19, 11.6, 12, 2); fg.translate(9.5, 0, 0);
       const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: tex(q[1]), side: THREE.DoubleSide, fog: false })); fm.position.set(q[0] + 0.3, 69.5, -237); scene.add(fm); flags.push(fm);
     });
+    // Targets: bullseyes in the bleachers and on the upper deck, the scoreboard, and the two flags.
+    // kind 'disc' = within R feet of the centre; kind 'box' = inside hx by hy (and 4 ft deep).
+    const polar = function (a, r, y) { return [Math.sin(a) * r, y, -Math.cos(a) * r]; };
+    const defs = [];
+    [-0.62, -0.32, 0.32, 0.62].forEach(function (a) { defs.push({ kind: 'disc', p: polar(a, 226, 25), R: 8.5, pts: 500, label: 'BULLSEYE!' }); });
+    [-0.46, 0.46].forEach(function (a) { defs.push({ kind: 'disc', p: polar(a, 251, 46), R: 9, pts: 1000, label: 'UPPER DECK BULLSEYE!' }); });
+    defs.push({ kind: 'box', p: [0, 30, -236], hx: 33, hy: 10.5, pts: 750, label: 'OFF THE SCOREBOARD!' });
+    [-30, 30].forEach(function (x, i) { defs.push({ kind: 'box', p: [x + 9.8, 69.5, -237], hx: 10.5, hy: 6.8, pts: 2500, label: 'FLAG SHOT!', flag: i }); });
+    S.targets = defs;
+    defs.forEach(function (d) {
+      if (d.kind !== 'disc') return;
+      const grp = new THREE.Group(); grp.position.set(d.p[0], d.p[1], d.p[2]); grp.lookAt(0, d.p[1], 0); scene.add(grp);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(d.R, 36), new THREE.MeshBasicMaterial({ map: bullTexture(d.pts), fog: false, side: THREE.DoubleSide })); grp.add(face);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, d.R + 4, 6), dk); post.position.set(0, -d.R - 1, -0.6); grp.add(post);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(255,255,255,0.9)', 'rgba(68,238,187,0.5)'), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.35 }));
+      glow.scale.setScalar(d.R * 4.2); grp.add(glow);
+      d.grp = grp; d.glow = glow; d.hitT = 0;
+    });
+
     // big Texas moon
     const mc = cv(128, 128), mg = mc.getContext('2d'), mgr = mg.createRadialGradient(54, 50, 6, 64, 64, 62);
     mgr.addColorStop(0, '#ffffff'); mgr.addColorStop(0.8, '#e6f4ee'); mgr.addColorStop(0.97, '#cfe6dd'); mgr.addColorStop(1, 'rgba(207,230,221,0)');
@@ -399,6 +443,98 @@
   };
   S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
 
+  // Does a home-run flight (pts = x,y,z triples every dt seconds) run into a target? Returns { i, t } for the first one.
+  S.targetAt = function (pts, dt, fromT) {
+    const T = S.targets || [];
+    for (let k = Math.max(0, Math.floor(fromT / dt)); k < pts.length / 3; k++) {
+      const x = pts[k * 3], y = pts[k * 3 + 1], z = pts[k * 3 + 2];
+      if (z > -150 && Math.abs(x) < 120) continue;                 // nowhere near the stands yet
+      for (let i = 0; i < T.length; i++) {
+        const d = T[i], dx = x - d.p[0], dy = y - d.p[1], dz = z - d.p[2];
+        if (d.kind === 'disc' ? dx * dx + dy * dy + dz * dz < d.R * d.R : Math.abs(dx) < d.hx && Math.abs(dy) < d.hy && Math.abs(dz) < 4) return { i: i, t: k * dt };
+      }
+    }
+    return null;
+  };
+  S.hitTarget = function (i) {
+    const d = S.targets[i]; if (!d) return;
+    S.burst(d.p[0], d.p[1], d.p[2] + 2, 90, 46, [1, 0.88, 0.3]); S.burst(d.p[0], d.p[1], d.p[2] + 2, 60, 30, [0.27, 0.93, 0.73]);
+    if (d.grp) d.hitT = 1.6;
+    if (d.flag !== undefined) flagT[d.flag] = 2.5;
+    S.fireworks(3, d.p[0]);
+  };
+
+  // "Heat": what the ballpark does as the homers pile up.  2+ = mint fire in the sky and lightning,  4 = the outfield burns.
+  const SKYF = 9, GRASSF = 120;
+  let heat = 0, skyFire = null, skyTex = null, grassFire = null, grassData = [], grassGlow = null, boltIn = 2, heatK = 0, grassK = 0;
+  const flagT = [0, 0];
+  S.setHeat = function (lv) {
+    heat = lv;
+    if (lv >= 2 && !skyFire) {
+      skyTex = flameTexture('#8dffdc', '#2fc79b', '#0a5a45'); skyTex.repeat.set(3, 1);
+      skyFire = [];
+      for (let i = 0; i < SKYF; i++) {
+        const a = (i / (SKYF - 1) - 0.5) * 2.5, m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: skyTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+        m.position.set(Math.sin(a) * 640, 150, -Math.cos(a) * 640); m.lookAt(0, 150, 0); m.userData = { w: 470 + (i % 3) * 60, h: 330 + (i % 2) * 90, ph: i * 1.7 }; m.renderOrder = -1;
+        scene.add(m); skyFire.push(m);
+      }
+    }
+    if (lv >= 4 && !grassFire) {
+      const gT = flameTexture('#ffe27a', '#ff8a12', '#c22505'); gT.repeat.set(0.43, 1);
+      const pg = new THREE.PlaneGeometry(1, 1); pg.translate(0, 0.5, 0);
+      grassFire = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: gT, transparent: true, opacity: 0.78, depthWrite: false, fog: false, side: THREE.DoubleSide }), GRASSF);
+      grassFire.frustumCulled = false; scene.add(grassFire);
+      while (grassData.length < GRASSF) { // spread over the outfield grass only
+        const a = (Math.random() - 0.5) * 1.5, r = 96 + Math.random() * 100, x = Math.sin(a) * r, z = -Math.cos(a) * r;
+        if (Math.hypot(x, z + 42) < 72) continue;
+        grassData.push({ x: x, z: z, w: 9 + Math.random() * 9, h: 12 + Math.random() * 16, ph: Math.random() * 6.28, sp: 7 + Math.random() * 6 });
+      }
+      const gc = cv(64, 64), gg = gc.getContext('2d'), rg = gg.createRadialGradient(32, 32, 4, 32, 32, 32);
+      rg.addColorStop(0, 'rgba(255,150,40,1)'); rg.addColorStop(0.6, 'rgba(255,80,10,0.8)'); rg.addColorStop(1, 'rgba(160,20,0,0.3)'); gg.fillStyle = rg; gg.fillRect(0, 0, 64, 64);
+      grassGlow = new THREE.Mesh(new THREE.RingGeometry(92, 199, 48, 1, Math.PI * 0.25, Math.PI * 0.5), new THREE.MeshBasicMaterial({ map: tex(gc), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      grassGlow.rotation.x = -Math.PI / 2; grassGlow.position.y = 0.08; grassGlow.renderOrder = 1.3; scene.add(grassGlow);
+    }
+  };
+  function updateHeat(dt, time) {
+    const want = heat >= 2 ? 1 : 0, wantG = heat >= 4 ? 1 : 0;
+    heatK += (want - heatK) * Math.min(1, dt * 1.2); grassK += (wantG - grassK) * Math.min(1, dt * 1.2);
+    if (skyFire) {
+      skyTex.offset.x += dt * 0.05;
+      for (let i = 0; i < skyFire.length; i++) {
+        const m = skyFire[i], u = m.userData, fl = 1 + Math.sin(time * 3.1 + u.ph) * 0.1 + Math.sin(time * 7.3 + u.ph * 2) * 0.05;
+        m.visible = heatK > 0.01; m.scale.set(u.w, u.h * fl * (0.4 + 0.6 * heatK), 1); m.position.y = 24 + u.h * fl * (0.4 + 0.6 * heatK) * 0.5;
+        m.material.opacity = heatK * (0.34 + Math.sin(time * 5 + u.ph) * 0.08);
+      }
+    }
+    if (heat >= 2 && dt > 0) {
+      boltIn -= dt;
+      if (boltIn <= 0) { boltIn = 1.3 + Math.random() * 2.6; const a = (Math.random() - 0.5) * 1.9, r = 235 + Math.random() * 190; S.lightning(Math.sin(a) * r, -Math.cos(a) * r); BD.Audio.thunder(); }
+    }
+    if (grassFire) {
+      grassFire.visible = grassGlow.visible = grassK > 0.01;
+      if (grassFire.visible) {
+        const cam = BD.camera;
+        for (let i = 0; i < GRASSF; i++) {
+          const f = grassData[i], fl = 0.8 + Math.sin(time * f.sp + f.ph) * 0.16 + Math.sin(time * f.sp * 2.3 + f.ph) * 0.1;
+          dummy.position.set(f.x, 0, f.z); dummy.rotation.set(0, Math.atan2(cam.position.x - f.x, cam.position.z - f.z), 0); dummy.scale.set(f.w, f.h * fl * grassK, 1); dummy.updateMatrix(); grassFire.setMatrixAt(i, dummy.matrix);
+        }
+        dummy.rotation.set(0, 0, 0);
+        grassFire.instanceMatrix.needsUpdate = true;
+        grassGlow.material.opacity = grassK * (0.13 + Math.sin(time * 6) * 0.03);
+        if (dt > 0) for (let n = 0; n < 3; n++) { const f = grassData[(Math.random() * GRASSF) | 0]; S.emit(f.x + (Math.random() - 0.5) * 8, 4 + Math.random() * 8, f.z, (Math.random() - 0.5) * 6, 10 + Math.random() * 14, (Math.random() - 0.5) * 6, 1, 0.6, 0.15, 1.2 + Math.random(), -3); }
+      }
+    }
+    // the swirls behind the stadium speed up and brighten with the heat
+    for (let i = 0; i < aura.length; i++) aura[i].m.rotation.z += aura[i].sp * dt * heatK * 7;
+    // targets: gentle pulse, a spin and flash when hit
+    const T = S.targets || [];
+    for (let i = 0; i < T.length; i++) {
+      const d = T[i]; if (!d.grp) continue;
+      if (d.hitT > 0) { d.hitT -= dt; d.grp.rotation.z += dt * 14; d.grp.scale.setScalar(1 + Math.max(0, d.hitT) * 0.5); d.glow.material.opacity = 1; if (d.hitT <= 0) { d.grp.rotation.z = 0; d.grp.scale.setScalar(1); } }
+      else d.glow.material.opacity = 0.3 + Math.sin(time * 2.4 + i) * 0.12;
+    }
+  }
+
   // Fans who pour out of the bleachers, mob the hitter, jump around, then run back (Kai's 5th homer).
   const FANS = 90, LEAVE = 2.6;
   let fanBody = null, fanHead = null, fanT = -1, fanEnd = 0;
@@ -441,6 +577,7 @@
 
   S.update = function (dt, time) {
     if (fanT >= 0 && dt > 0) updateFans(dt, time);
+    updateHeat(dt, time);
     // crowd bounces while cheering
     if (S.cheerT > 0) {
       S.cheerT -= dt;
@@ -472,7 +609,9 @@
     // stadium dressing: flags, searchlights, LED ribbon
     for (let i = 0; i < flags.length; i++) {
       const pa = flags[i].geometry.attributes.position;
-      for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, Math.sin(x * 0.42 - time * 6 + i) * x * 0.085); }
+      if (flagT[i] > 0) flagT[i] -= dt;
+      const wild = flagT[i] > 0 ? 3.2 : 1;
+      for (let v = 0; v < pa.count; v++) { const x = pa.getX(v); pa.setZ(v, Math.sin(x * 0.42 - time * 6 * wild + i) * x * 0.085 * wild); }
       pa.needsUpdate = true;
     }
     for (let i = 0; i < beams.length; i++) { beams[i].rotation.z = Math.sin(time * 0.45 + i * 1.7) * 0.42; beams[i].rotation.x = Math.cos(time * 0.33 + i * 2.3) * 0.22 - 0.1; }
