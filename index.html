@@ -28,6 +28,7 @@
     <button class="mode fx" data-m="pitch"><i>&#x1F94E;</i><b>PITCH MODE</b><span>Strike out your teammates</span></button>
     <button class="mode fx" data-m="boss"><i>&#x1F451;</i><b>BOSS BATTLE</b><span>Coach Josh, then Teagan Kavan</span></button>
     <button class="mode fx" data-m="locker"><i>&#x1F392;</i><b>LOCKER ROOM</b><span>Hair, glasses and unlocks</span></button>
+    <button class="mode fx" data-m="board"><i>&#x1F3C6;</i><b>LEADERBOARD</b><span>Top scores from everyone</span></button>
   </div>
 </div>
 
@@ -106,8 +107,20 @@
   </div>
   <div class="rcard board">
     <div class="rtitle" id="bTitle">TEAM BOARD</div>
+    <div id="bPost" class="tagrow hidden"><input id="bTag" class="tagin" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials"><button class="btn fx" id="bPostBtn">POST SCORE</button></div>
+    <div id="bMsg" class="bmsg"></div>
     <div id="bList"></div>
-    <div class="bnote">Best scores saved on this device</div>
+    <div class="bnote" id="bNote">Best scores saved on this device</div>
+  </div>
+</div>
+
+<div id="board" class="screen hidden">
+  <div class="rcard lb">
+    <div class="lbhead"><button class="back fx" id="btnBoardBack" aria-label="Back">&#x2039;</button><span class="rtitle">LEADERBOARD</span></div>
+    <div class="seg" id="lbTabs"></div>
+    <div id="lbList"></div>
+    <div class="tagrow"><span class="lbl">YOUR INITIALS</span><input id="lbTag" class="tagin" maxlength="3" placeholder="ABC" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your initials"><button class="btn ghost fx" id="lbTagBtn">SAVE</button></div>
+    <div class="bnote" id="lbNote"></div>
   </div>
 </div>
 
@@ -123,6 +136,7 @@ if (!window.THREE) { var e = document.getElementById('err'); e.classList.remove(
 <script src="js/avatar.js"></script>
 <script src="js/stadium.js"></script>
 <script src="js/game.js"></script>
+<script src="js/board.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/main.js"></script>

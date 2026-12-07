@@ -44,6 +44,20 @@ Everything about the players lives in [`js/data.js`](js/data.js): names, numbers
 hair, skin tone, uniform, bat colour, signature move, pitches. Bosses and the locker catalogue (with unlock
 requirements) are in the same file. The jersey back shows `last` when it is a full name, otherwise `first`.
 
+## Leaderboard
+
+- **What it is:** a shared top-scores list for Derby (one per difficulty), Boss Battle and Pitch Mode. Open it from PICK A GAME, or see it after every game.
+- **Names:** players post under 2 or 3 initials (saved on the device), shown next to the character they played. No real names, and rude combinations are refused.
+- **Where scores live:** the site's own Netlify storage (Blobs), through the function at `/api/scores`. There is nothing to set up and no extra account.
+- **Offline or opened from a file:** the game falls back to the best scores saved on that device.
+- **Honesty note:** scores are sent by the browser, so a determined cheater can fake one. To be able to remove an entry, add an environment variable `BOARD_ADMIN_KEY` in Netlify (Site configuration, Environment variables), redeploy, then run:
+
+```bash
+curl -X POST https://YOUR-SITE.netlify.app/api/scores -H "content-type: application/json" -d '{"admin":"YOUR-KEY","remove":{"board":"rookie","tag":"ABC"}}'
+```
+
+Boards are `rookie`, `allstar`, `legend`, `boss` and `pitch`. Add `"player":"harper"` inside `remove` to take down only that character's entry.
+
 ## Graphics
 
 - **Picture quality** has three levels, switched from the pause menu (GRAPHICS): BEST (real shadows, glow, soft background blur), GOOD (shadows and glow) and FAST (plain). A slow phone steps down by itself; picking a level by hand pins it.
@@ -56,6 +70,8 @@ requirements) are in the same file. The jersey back shows `last` when it is a fu
 | `js/data.js` | Roster, difficulty settings, saved records |
 | `js/avatar.js` | 3D player builder and animation (batting swing, windmill pitch, menu pose) |
 | `js/fx.js` | Picture pass: glow, background blur, vignette, and the quality levels |
+| `js/board.js` | Online leaderboard client (initials, fetching and posting scores) |
+| `netlify/` | The leaderboard function (`functions/scores.mjs`) and its rules (`lib/board.mjs`) |
 | `js/stadium.js` | Field, fence, crowd, scoreboard, lights, flags, sky, particles |
 | `js/game.js` | Pitching, swing timing and aim, ball flight, scoring, cameras |
 | `js/ui.js`, `js/main.js` | Menus and HUD; boot, input and main loop |

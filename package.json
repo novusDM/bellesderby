@@ -1,0 +1,8 @@
+{
+  "name": "bellesderby",
+  "private": true,
+  "description": "Texas Belles Home Run Derby. The game needs no build; this file only lists what the leaderboard function uses.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

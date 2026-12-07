@@ -60,8 +60,9 @@
     const from = mode;
     mode = BD.mode = m;
     UI.show('title', m === 'title'); UI.show('modes', m === 'modes'); UI.show('select', m === 'select'); UI.show('hud', m === 'game' || m === 'pause');
-    UI.show('pause', m === 'pause'); UI.show('result', m === 'result'); UI.show('inter', m === 'inter');
-    if (m === 'title' || m === 'modes' || m === 'select') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: "BOMB DROPPIN' BELLES!" }); }
+    UI.show('pause', m === 'pause'); UI.show('result', m === 'result'); UI.show('inter', m === 'inter'); UI.show('board', m === 'board');
+    if (m === 'board') UI.showBoard();
+    if (m === 'title' || m === 'modes' || m === 'select' || m === 'board') { G.stop(); S.setBoard({ top: 'HOME RUN DERBY', name: 'TEXAS BELLES', sub: "BOMB DROPPIN' BELLES!" }); }
     if (m === 'select') { UI.refreshSelect(); buildShow(); } else if (show) { show.dispose(); show = null; }
     if (m !== 'select') camera.clearViewOffset();
     if (m === 'game' && from !== 'pause') startGame();
@@ -115,6 +116,7 @@
   function back() {
     if (mode === 'select') { UI.h2h.picks = []; setMode('modes'); }
     else if (mode === 'modes') setMode('title');
+    else if (mode === 'board') setMode('modes');
   }
 
   // ---------- focus navigation for keyboard and controller ----------
@@ -173,12 +175,13 @@
     }, { passive: false });
     addEventListener('contextmenu', function (e) { e.preventDefault(); });
     addEventListener('keydown', function (e) {
+      if (e.target && e.target.tagName === 'INPUT') return;   // typing initials, not playing
       const c = e.code;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(c) >= 0) e.preventDefault();
       if (e.repeat) return;
       In.keys[c] = true; In.device = 'keys';
       if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); action(); }
-      else if (c === 'Escape' || c === 'KeyP') { if (mode === 'select' || mode === 'modes') back(); else togglePause(); }
+      else if (c === 'Escape' || c === 'KeyP') { if (mode === 'select' || mode === 'modes' || mode === 'board') back(); else togglePause(); }
       else if (c === 'KeyM') { A.setMuted(!A.muted); UI.muteIcon(); }
       else if (mode === 'game') {
         if (c === 'KeyE' || c === 'KeyQ') G.usePower();
@@ -193,8 +196,11 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden && mode === 'game') togglePause(); });
 
     $('btnStart').addEventListener('click', function () { A.ensure(); A.select(); setMode('modes'); });
-    document.querySelectorAll('#modeGrid .mode').forEach(function (b) { b.addEventListener('click', function () { A.select(); UI.mode = b.dataset.m; UI.h2h.picks = []; match = null; setMode('select'); }); });
-    $('btnBack').addEventListener('click', back); $('btnModesBack').addEventListener('click', back);
+    document.querySelectorAll('#modeGrid .mode').forEach(function (b) { b.addEventListener('click', function () { A.select(); if (b.dataset.m === 'board') { setMode('board'); return; } UI.mode = b.dataset.m; UI.h2h.picks = []; match = null; setMode('select'); }); });
+    $('btnBack').addEventListener('click', back); $('btnModesBack').addEventListener('click', back); $('btnBoardBack').addEventListener('click', back);
+    $('bPostBtn').addEventListener('click', function () { A.select(); if (UI.postScore) UI.postScore(); });
+    $('lbTagBtn').addEventListener('click', function () { A.select(); const t = BD.Board.setTag($('lbTag').value); $('lbTag').value = t; $('lbNote').textContent = t.length >= 2 ? 'Saved. Your scores will post as ' + t + '.' : 'Type 2 or 3 letters.'; UI.drawBoard(); });
+    ['bTag', 'lbTag'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = BD.Board.clean(this.value); }); $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $(id === 'bTag' ? 'bPostBtn' : 'lbTagBtn').click(); this.blur(); } }); });
     $('btnPlay').addEventListener('click', playPressed);
     $('btnPower').addEventListener('click', function () { G.usePower(); });
     $('btnPause').addEventListener('click', togglePause);

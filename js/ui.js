@@ -189,12 +189,63 @@
         [['SCORE', r.score.toLocaleString()], ['LONGEST', r.long ? r.long + ' FT' : '---'], ['AVERAGE', r.avg ? r.avg + ' FT' : '---'], ['BEST STREAK', r.streak], ['PERFECT HITS', r.perfects], r.mode === 'boss' ? ['BOSSES BEATEN', r.won ? 2 : Math.max(0, r.bossIdx)] : ['PITCHES SEEN', r.pitches]];
       $('rGrid').innerHTML = cells.map(function (c) { return '<div><b>' + c[1] + '</b><span>' + c[0] + '</span></div>'; }).join('');
       $('btnAgain').textContent = pm ? 'PITCH AGAIN' : r.mode === 'boss' ? 'FIGHT AGAIN' : 'SWING AGAIN';
-      $('bTitle').textContent = 'TEAM BOARD • ' + (pm ? 'PITCHING' : r.mode === 'boss' ? 'BOSS BATTLE' : G.diff.label);
-      const rows = BD.ROSTER.map(function (q) { return { q: q, b: BD.Store.best(q.id, key) }; }).filter(function (x) { return !pm || x.q.arsenal; });
-      rows.sort(function (a, b) { return (b.b ? b.b.score : -1) - (a.b ? a.b.score : -1); });
-      $('bList').innerHTML = rows.map(function (x, i) {
-        return '<div class="brow' + (x.q.id === p.id ? ' me' : '') + (x.b ? '' : ' none') + '"><img alt="" src="' + (BD.thumbs[x.q.id] || '') + '"><span class="bn">' + (x.b ? (i + 1) + '. ' : '') + x.q.first.toUpperCase() + ' #' + x.q.num + '</span><span class="bs">' + (x.b ? x.b.score.toLocaleString() + ' • ' + x.b.hr + (pm ? ' K' : ' HR') : 'no score yet') + '</span></div>';
-      }).join('');
+      const unit = pm ? 'K' : 'HR', label = pm ? 'PITCHING' : r.mode === 'boss' ? 'BOSS BATTLE' : G.diff.label;
+      // the board saved on this device (also the fallback when the online one cannot be reached)
+      const local = function (note) {
+        $('bTitle').textContent = 'TEAM BOARD • ' + label; $('bNote').textContent = note || 'Best scores saved on this device';
+        const rows = BD.ROSTER.map(function (q) { return { q: q, b: BD.Store.best(q.id, key) }; }).filter(function (x) { return !pm || x.q.arsenal; });
+        rows.sort(function (a, b) { return (b.b ? b.b.score : -1) - (a.b ? a.b.score : -1); });
+        $('bList').innerHTML = rows.map(function (x, i) {
+          return '<div class="brow' + (x.q.id === p.id ? ' me' : '') + (x.b ? '' : ' none') + '"><img alt="" src="' + (BD.thumbs[x.q.id] || '') + '"><span class="bn">' + (x.b ? (i + 1) + '. ' : '') + x.q.first.toUpperCase() + ' #' + x.q.num + '</span><span class="bs">' + (x.b ? x.b.score.toLocaleString() + ' • ' + x.b.hr + ' ' + unit : 'no score yet') + '</span></div>';
+        }).join('');
+      };
+      const B = BD.Board, entry = { board: key, player: p.id, score: r.score, hr: pm ? r.ks : r.hr, long: r.long || 0 };
+      UI.show('bPost', false); $('bMsg').textContent = '';
+      local();
+      if (!B.possible) return;
+      const online = function (list) {
+        $('bTitle').textContent = 'LEADERBOARD • ' + label; $('bNote').textContent = 'Top scores from everyone';
+        $('bList').innerHTML = B.rows(list.slice(0, 10), { tag: B.tag(), player: p.id }, unit);
+      };
+      const post = function () {
+        $('bMsg').textContent = 'Posting...';
+        B.post(entry).then(function (d) {
+          UI.show('bPost', false);
+          $('bMsg').textContent = !d.rank ? 'Posted!' : d.improved ? (d.rank === 1 ? '\uD83C\uDFC6 ' : '') + B.tag() + ' IS #' + d.rank + ' ON THE BOARD!' : 'Your best is still ' + d.best.toLocaleString() + ' (#' + d.rank + ')';
+          online(d.top);
+        }).catch(function (e) {
+          if (e.user) { $('bMsg').textContent = e.user; UI.show('bPost', true); } else { $('bMsg').textContent = ''; local('Could not reach the leaderboard. Showing this device.'); }
+        });
+      };
+      UI.postScore = function () { // POST SCORE button: save the initials, then send
+        if (B.setTag($('bTag').value).length < 2) { $('bMsg').textContent = 'Type 2 or 3 letters first.'; return; }
+        post();
+      };
+      if (entry.score <= 0) { B.load().then(function (bs) { online(bs[key] || []); }).catch(function () { }); return; }
+      if (B.tag()) post();
+      else { B.load().then(function (bs) { online(bs[key] || []); $('bTag').value = ''; UI.show('bPost', true); $('bMsg').textContent = 'Add your initials to post this score'; }).catch(function () { }); }
+    },
+
+    // ----- the leaderboard screen -----
+    lbBoard: 'rookie',
+    showBoard: function () {
+      const B = BD.Board, tabs = $('lbTabs');
+      if (!tabs.children.length) Object.keys(B.NAMES).forEach(function (k) {
+        const b = document.createElement('button'); b.className = 'fx'; b.dataset.b = k; b.textContent = B.NAMES[k];
+        b.addEventListener('click', function () { BD.Audio.click(); UI.lbBoard = k; UI.drawBoard(); }); tabs.appendChild(b);
+      });
+      $('lbTag').value = B.tag(); $('lbNote').textContent = '';
+      UI.drawBoard();
+      if (!B.possible) { $('lbNote').textContent = 'The leaderboard only works on the website, not from a file on your computer.'; return; }
+      $('lbNote').textContent = B.boards ? '' : 'Loading...';
+      B.load().then(function () { $('lbNote').textContent = ''; UI.drawBoard(); }).catch(function () { $('lbNote').textContent = 'Could not reach the leaderboard. Try again in a bit.'; });
+    },
+    drawBoard: function () {
+      const B = BD.Board, k = UI.lbBoard;
+      Array.prototype.forEach.call($('lbTabs').children, function (b) { b.classList.toggle('on', b.dataset.b === k); });
+      $('lbList').innerHTML = B.boards ? B.rows(B.boards[k], { tag: B.tag(), player: '' }, k === 'pitch' ? 'K' : 'HR') : '';
+      // highlight every entry with this device's initials
+      const tag = B.tag(); if (tag) Array.prototype.forEach.call($('lbList').querySelectorAll('.brow'), function (row) { const t = row.querySelector('.btag'); if (t && t.textContent === tag) row.classList.add('me'); });
     }
   };
 })();

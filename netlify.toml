@@ -1,0 +1,9 @@
+# The game is plain static files with no real build. This step only copies them into dist/ so the
+# packages the leaderboard function needs (node_modules) are never published along with the site.
+# If you add a new top-level folder the game needs, add it to the copy list below.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets vendor dist/"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"

@@ -200,3 +200,19 @@ button { font-family: var(--f); letter-spacing: .04em; cursor: pointer; }
   #kzone { width: 42vmin; height: 46vmin; }
   #btnPower { bottom: 17%; }
 }
+
+/* ---------- online leaderboard ---------- */
+#board { background: rgba(5, 8, 10, .82); align-items: center; justify-content: flex-start; padding: 3vmin; overflow-y: auto; touch-action: pan-y; }
+.rcard.lb { width: min(94vw, 620px); }
+.lbhead { display: flex; align-items: center; gap: 2vmin; width: 100%; }
+.lbhead .rtitle { flex: 1; text-align: center; margin-right: 6vmin; }
+#lbTabs { flex-wrap: wrap; justify-content: center; border-radius: 2.4vmin; }
+#lbTabs button { font-size: clamp(11px, 2.2vmin, 18px); padding: .5em .8em; }
+#lbList { width: 100%; display: flex; flex-direction: column; gap: .7vmin; min-height: 12vh; }
+.tagrow { display: flex; align-items: center; justify-content: center; gap: 1.4vmin; width: 100%; flex-wrap: wrap; }
+.tagrow .lbl { font-size: clamp(12px, 2.4vmin, 18px); color: #9fb3ad; }
+.tagrow .btn { width: auto; padding: .5em 1.2em; font-size: clamp(14px, 3vmin, 22px); }
+.tagin { width: 4.2em; text-align: center; text-transform: uppercase; font: inherit; font-size: clamp(18px, 4vmin, 30px); letter-spacing: .12em; color: var(--mint); background: #0b0f11; border: 2px solid var(--mint); border-radius: 1.4vmin; padding: .25em .2em; outline: none; }
+.tagin::placeholder { color: #2f5a4e; }
+.bmsg { font-size: clamp(13px, 2.8vmin, 22px); color: #ffe14d; min-height: 1.2em; }
+.btag { color: var(--mint); font-weight: normal; }
