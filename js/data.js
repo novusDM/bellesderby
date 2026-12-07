@@ -16,7 +16,7 @@
   const HAIR = { blonde: '#dcb86a', honey: '#c99a58', brown: '#6e4a2e', dark: '#33241c' };
   // Extras: build {h: height x, w: width x, bow: bow legs}, glasses (default eyewear: an id from BD.GLASSES), tattoos, headphones,
   // chain, guards, shirt (text on a plain white tee), dirty, sleeve / sleeveR (left / right arm),
-  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo' | 'wood'.
+  // batType 'racket' | 'pickle', batArt 'blocks' | 'asura' | 'arcade' | 'kryo' | 'wood' | 'flag'. build.head: head size x.
   BD.ROSTER = [
     { id: 'adelina', first: 'Adelina', last: 'M.', num: 23, pos: 'LHP', bats: 'R', throws: 'L', pitcher: true,
       big: '327', bigLabel: 'CAREER STRIKEOUTS', tag: 'Left Hand. Big Impact. All Heart.',
@@ -79,6 +79,13 @@
     move: { id: 'dad', name: 'DAD STRENGTH', desc: 'Everything he squares up carries a little farther.' }
   });
   BD.ROSTER.push(BD.BOSSES[0]);
+
+  // Kai: the littlest slugger. Red tee, stars-and-stripes bat, and the crowd's favourite.
+  BD.ROSTER.push({ id: 'kai', first: 'Kai', last: '', back: 'KAI', num: 5, pos: 'LITTLE SLUGGER', bats: 'R', throws: 'R',
+    big: '#1', bigLabel: 'FAN FAVOURITE', tag: 'Small Kid. Mega Muscles.',
+    skin: SKIN.fair, hair: '#cdb07a', hairStyle: 'short', eyes: '#6d8fa6', uniform: 'white', kit: 'kid', kitColor: '#e0261c', pantsColor: '#17181b', shorts: true,
+    bat: '#ffffff', batArt: 'flag', batGrip: '#c8102e', gloves: null, build: { h: 0.68, head: 1.16 }, arsenal: null,
+    move: { id: 'muscle', name: 'MEGA MUSCLES', desc: '3 homers in a round = mega muscles. Hit a 5th and the fans storm the field!' } });
 
   // Locker room catalogue. An item is open when it is free, it is that player's own default look,
   // or the requirement is met (career homers / perfect hits by that player on this device, or a boss beaten).

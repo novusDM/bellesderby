@@ -399,7 +399,48 @@
   };
   S.cheer = function (sec) { S.cheerT = Math.max(S.cheerT, sec); };
 
+  // Fans who pour out of the bleachers, mob the hitter, jump around, then run back (Kai's 5th homer).
+  const FANS = 90, LEAVE = 2.6;
+  let fanBody = null, fanHead = null, fanT = -1, fanEnd = 0;
+  const fanData = [];
+  S.rush = function (cx, cz, sec) {
+    if (!fanBody) {
+      fanBody = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), FANS);
+      fanHead = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), FANS);
+      const cols = [0x44eebb, 0x44eebb, 0xf4f4f4, 0x353535, 0xffd24a, 0xff6f91, 0x4ab3ff, 0xe0261c], skins = [0xf3cdb0, 0xe6b48c, 0xcf9a6e, 0x9a6b45], cc = new THREE.Color();
+      for (let i = 0; i < FANS; i++) { fanData.push({}); fanBody.setColorAt(i, cc.setHex(cols[(Math.random() * cols.length) | 0])); fanHead.setColorAt(i, cc.setHex(skins[(Math.random() * skins.length) | 0])); }
+      fanBody.castShadow = fanHead.castShadow = true; fanBody.frustumCulled = fanHead.frustumCulled = false;
+      scene.add(fanBody); scene.add(fanHead);
+    }
+    for (let i = 0; i < FANS; i++) {
+      const f = fanData[i], a = (Math.random() - 0.5) * 1.5, b = (78 + Math.random() * 204) * Math.PI / 180, r = 4.5 + Math.sqrt(Math.random()) * 13;
+      f.sx = Math.sin(a) * (FENCE_R - 4); f.sz = -Math.cos(a) * (FENCE_R - 4);          // start: hopping the outfield fence
+      f.tx = cx + Math.sin(b) * r; f.tz = cz + Math.cos(b) * r;                        // end: a horseshoe around the hitter, open toward the camera
+      f.t0 = Math.random() * 1.5; f.dur = 2.6 + Math.random() * 1.3; f.ph = Math.random() * 6.28; f.sp = 8 + Math.random() * 5; f.h = 0.6 + Math.random() * 0.22;
+    }
+    fanT = 0; fanEnd = sec; fanBody.visible = fanHead.visible = true;
+  };
+  S.rushLeave = function () { if (fanT >= 0) fanT = Math.max(fanT, fanEnd - LEAVE); };
+  S.rushOff = function () { fanT = -1; if (fanBody) fanBody.visible = fanHead.visible = false; };
+  function updateFans(dt, time) {
+    fanT += dt;
+    if (fanT > fanEnd) { S.rushOff(); return; }
+    const out = Math.max(0, Math.min(1, (fanT - (fanEnd - LEAVE)) / LEAVE));
+    for (let i = 0; i < FANS; i++) {
+      const f = fanData[i];
+      let k = Math.max(0, Math.min(1, (fanT - f.t0) / f.dur)); k = 1 - (1 - k) * (1 - k);
+      if (out > 0) k = 1 - out * out * 0.75;
+      const x = f.sx + (f.tx - f.sx) * k, z = f.sz + (f.tz - f.sz) * k, there = k >= 1 && out === 0;
+      const hop = Math.abs(Math.sin(time * f.sp + f.ph)) * (there ? 2.1 : 0.7), sc = f.h * (1 - out * out);
+      dummy.rotation.set(0, 0, 0);
+      dummy.position.set(x, (1.5 + hop) * sc, z); dummy.scale.set(0.8 * sc, 1.5 * sc, 0.62 * sc); dummy.updateMatrix(); fanBody.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(x, (3.5 + hop) * sc, z); dummy.scale.setScalar(0.58 * sc); dummy.updateMatrix(); fanHead.setMatrixAt(i, dummy.matrix);
+    }
+    fanBody.instanceMatrix.needsUpdate = fanHead.instanceMatrix.needsUpdate = true;
+  }
+
   S.update = function (dt, time) {
+    if (fanT >= 0 && dt > 0) updateFans(dt, time);
     // crowd bounces while cheering
     if (S.cheerT > 0) {
       S.cheerT -= dt;

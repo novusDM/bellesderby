@@ -56,6 +56,9 @@
     if (p.kit === 'coach') { // black sleeveless hoodie with the diamond logo
       [0, W].forEach(function (x) { g.save(); g.translate(x, 112); g.rotate(Math.PI / 4); g.strokeStyle = BD.MINT; g.lineWidth = 5; g.strokeRect(-40, -40, 80, 80); g.restore(); text('BELLES', x, 112, 26, 92, '#ffffff', null); });
       text('COACH', W / 2, 66, 30, 150, '#ffffff', null); text('JOSH', W / 2, 142, 70, 150, BD.MINT, null);
+    } else if (p.kit === 'kid') { // red tee: name on the front, name and number on the back
+      [0, W].forEach(function (x) { text(BD.jerseyName(p), x, 104, 64, 150, '#ffffff', '#7d0f0a'); text('\u2605 ' + p.num + ' \u2605', x, 166, 34, 120, '#ffffff', null); });
+      text(BD.jerseyName(p), W / 2, 64, 40, 150, '#ffffff', null); text(String(p.num), W / 2, 158, 116, 150, '#ffffff', '#7d0f0a');
     } else if (p.kit === 'texas') { // burnt orange, white lettering
       [0, W].forEach(function (x) { text('TEXAS', x, 96, 50, 150, '#ffffff', '#7a3600'); text(String(p.num), x, 162, 46, 70, '#ffffff', '#7a3600'); });
       text(BD.jerseyName(p), W / 2, 62, 34, 150, '#ffffff', null); text(String(p.num), W / 2, 158, 120, 150, '#ffffff', '#7a3600');
@@ -141,6 +144,12 @@
         g.fillStyle = '#ffe9b0'; [356, 338].forEach(function (y) { g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fill(); });
       });
       g.fillStyle = pink; g.fillRect(0, 0, 128, 26); g.fillRect(0, 468, 128, 44);
+    } else if (p.batArt === 'flag') { // stars and stripes: starry blue barrel end, red and white stripes down to the handle
+      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#c8102e'; g.fillRect(i * 16, 0, 16, 512); }
+      g.fillStyle = '#12318f'; g.fillRect(0, 0, 128, 196);
+      g.fillStyle = '#ffffff'; g.fillRect(0, 196, 128, 5);
+      const star = function (x, y, r) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
+      for (let r = 0; r < 6; r++) for (let q = 0; q < 4; q++) star(16 + q * 32 + (r % 2 ? 16 : 0), 22 + r * 31, 10);
     } else if (p.batArt === 'wood') { // stained wood: long grain lines, a knot, a burned-in label
       for (let i = 0; i < 46; i++) {
         const x = Math.random() * 128, w = 0.6 + Math.random() * 1.6;
@@ -235,6 +244,7 @@
     root.add(rig);
     const bld = p.build || {};
     const H = s.H = bld.h || 1, Wd = s.W = bld.w || 1; s.bow = bld.bow || 0;   // height, width, bow legs
+    s.headK = bld.head || 1;                                                     // little kids: a bigger head for their size
     s.SW = 0.5 + 0.5 * Wd;                                                       // shoulder / hip spacing follows width
     rig.scale.set(s.left ? -H : H, H, H);
     s.mats = [];
@@ -256,12 +266,12 @@
         for (let i = 0; i <= 16; i++) { const y = 0.06 + 1.32 * i / 16; let j = 0; while (j < prf.length - 2 && y > prf[j + 1][0]) j++; const k = (y - prf[j][0]) / (prf[j + 1][0] - prf[j][0]), e = k * k * (3 - 2 * k); pts.push(new THREE.Vector2(prf[j][1] + (prf[j + 1][1] - prf[j][1]) * e, y)); }
         return new THREE.LatheGeometry(pts, 28);
       }), jersey, tg);
-      tm.scale.set(Wd, 1, DZ * Wd);
+      tm.scale.set(Wd, 1, DZ * Wd); s.torsoM = tm; s.torsoZ = DZ;
       mesh(SPH(), jerseyPlain, tg, 0, 1.36, 0, 0.505 * Wd, 0.19, 0.345 * Wd);
       mesh(geo('beltR', function () { return new THREE.CylinderGeometry(0.495, 0.495, 0.1, 24); }), dark, tg, 0, 0.1, 0).scale.set(Wd, 1, DZ * Wd);
     } else {
       const tm = mesh(geo('torso', function () { return new THREE.CylinderGeometry(0.57, 0.5, 1.32, 28, 1, true); }), jersey, tg, 0, 0.72, 0);
-      tm.scale.set(Wd, 1, 0.78 * Wd);
+      tm.scale.set(Wd, 1, 0.78 * Wd); s.torsoM = tm; s.torsoZ = 0.78;
       mesh(SPH(), jerseyPlain, tg, 0, 1.36, 0, 0.58 * Wd, 0.25, 0.45 * Wd);
       mesh(geo('belt', function () { return new THREE.CylinderGeometry(0.515, 0.515, 0.11, 24); }), dark, tg, 0, 0.1, 0).scale.set(Wd, 1, 0.78 * Wd);
     }
@@ -284,7 +294,7 @@
     else mesh(geo('neck', function () { return new THREE.CylinderGeometry(0.17, 0.19, 0.3, 12); }), skin, tg, 0, 1.6, 0);
 
     // head
-    const hg = s.headG = new THREE.Group(); hg.rotation.order = 'YXZ'; rig.add(hg); hg.scale.setScalar(HS);
+    const hg = s.headG = new THREE.Group(); hg.rotation.order = 'YXZ'; rig.add(hg); hg.scale.setScalar(HS * s.headK);
     mesh(SPH(), skin, hg, 0, 0, 0, 0.6, 0.63, 0.59);
     mesh(SPH(), skin, hg, -0.59, -0.03, 0, 0.09, 0.13, 0.1); mesh(SPH(), skin, hg, 0.59, -0.03, 0, 0.09, 0.13, 0.1);
     const eyeM = M('#2a1c14'), white = M('#ffffff');
@@ -432,6 +442,7 @@
       }
       s.feet.push(f);
     }
+    s.biceps = [0, 1].map(function () { const b = mesh(SPH(), armSkin, rig); b.visible = false; return b; }); s.muscle = s.muscleCur = 0; // mega muscles (see setMuscle)
     if (p.guards) { // mint elbow guard, shin guard and ankle guard on the lead side
       if (REAL) { s.gArm = mesh(limbGeo(0.172, 0.145), mint, rig); s.gShin = mesh(limbGeo(0.215, 0.168), mint, rig); } else { s.gArm = mesh(limbGeo(0.2, 0.17), mint, rig); s.gShin = mesh(limbGeo(0.25, 0.2), mint, rig); }
       s.gArm.scale.x = s.gArm.scale.z = s.gShin.scale.x = s.gShin.scale.z = Wd;
@@ -490,7 +501,7 @@
     s.torsoG.position.set(P.hips.x, HY + 0.05, P.hips.z);
     s.torsoG.rotation.set(P.lean, P.torsoYaw, P.side);
     s.torsoG.updateMatrix();
-    s._head.set(0, HEADY, 0.03).applyMatrix4(s.torsoG.matrix);
+    s._head.set(0, HEADY + (s.headK - 1) * 0.5, 0.03).applyMatrix4(s.torsoG.matrix);
     s.headG.position.copy(s._head);
     s.headG.rotation.set(P.headPitch, P.headYaw, P.headTilt);
     const sy = Math.sin(P.torsoYaw), cy = Math.cos(P.torsoYaw);
@@ -502,8 +513,20 @@
       setLimb(s.upper[i], sh, s._j); setLimb(s.lower[i], s._j, s._e);
       s.elbows[i].position.copy(s._j); s.hands[i].position.copy(s._e); s.sleeves[i].position.copy(sh).lerp(s._j, REAL ? 0.02 : 0.12);
       if (s.cuffs) { s._g.copy(sh).lerp(s._j, 0.47); setLimb(s.cuffs[i], sh, s._g); }
+      if (s.muscleCur > 0.01) { const mu = s.muscleCur, b = s.biceps[i]; b.visible = true; b.position.copy(sh).lerp(s._j, 0.52); b.position.y += 0.1 * mu; b.scale.set(0.34 * mu, 0.4 * mu, 0.34 * mu); }
       s.handPos[i].copy(s._e);
       if (s.gArm && i === 1) { s._g.copy(s._j).lerp(s._e, 0.62); setLimb(s.gArm, s._j, s._g); }
+    }
+    if (s.muscleCur !== s.muscle) { // pump up (or deflate) smoothly
+      s.muscleCur += (s.muscle - s.muscleCur) * Math.min(1, (dt || 0.016) * 3.5); if (Math.abs(s.muscle - s.muscleCur) < 0.004) s.muscleCur = s.muscle;
+      const mu = s.muscleCur, W = s.W;
+      for (let i = 0; i < 2; i++) {
+        s.upper[i].scale.x = s.upper[i].scale.z = W * (1 + 1.15 * mu); s.lower[i].scale.x = s.lower[i].scale.z = W * (1 + 0.7 * mu);
+        s.sleeves[i].scale.setScalar((BD.STYLE === 'toy' ? 0.25 : 0.2) * W * (1 + 0.55 * mu)); s.elbows[i].scale.setScalar((BD.STYLE === 'toy' ? 0.15 : 0.13) * W * (1 + 0.45 * mu));
+        if (s.cuffs) s.cuffs[i].scale.x = s.cuffs[i].scale.z = W * (1 + 0.75 * mu);
+        if (mu <= 0.01) s.biceps[i].visible = false;
+      }
+      s.torsoM.scale.set(W * (1 + 0.24 * mu), 1, s.torsoZ * W * (1 + 0.38 * mu));
     }
     const hsy = Math.sin(P.hipsYaw), hcy = Math.cos(P.hipsYaw);
     for (let i = 0; i < 2; i++) {
@@ -679,6 +702,7 @@
   };
   Avatar.prototype.setHeight = function (h) { this.H = h; this.rig.scale.set(this.left ? -h : h, h, h); this.shadow.scale.set(1.25 * h, 1.25 * h, 1); };
   Avatar.prototype.handWorld = function (i, out) { return this.rig.localToWorld(out.copy(this.handPos[i])); };
+  Avatar.prototype.setMuscle = function (v) { this.muscle = v; }; // 0 = normal, 1 = mega muscles
   Avatar.prototype.dispose = function () {
     if (this.root.parent) this.root.parent.remove(this.root);
     this.mats.forEach(function (m) { m.dispose(); });

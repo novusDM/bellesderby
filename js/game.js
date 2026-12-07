@@ -12,6 +12,7 @@
   const GRAV = 32.17, DRAG = 0.0012, LAG = BD.SWING_CONTACT, WIND = 0.9, REL = WIND - 0.12;
   const rnd = function (a, b) { return a + Math.random() * (b - a); };
   const clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  const PARTY = 10.5;   // seconds the fans spend on the field
   const smooth = function (a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -104,7 +105,7 @@
       G.outs = G.hr = G.score = G.streak = G.bestStreak = G.long = G.total = G.pitches = G.perfects = G.last = 0;
       G.ks = G.balls = G.strikes = G.hitsA = G.walks = G.hrA = G.perfectRel = G.moveUses = 0;
       G.pu = { meter: 0, held: null, active: null, left: 0, last: null };
-      G.boss = null; G.bossIdx = -1; G.bossHp = 0; G.bossBeaten = false; G.won = false; G.nextUp = false; G.prev = null;
+      G.boss = null; G.bossIdx = -1; G.bossHp = 0; G.bossBeaten = false; G.won = false; G.nextUp = false; G.prev = null; G.partyDue = false; S.rushOff();
       G.aim.set(0, 2.6, ZC); G.pitch = null; G.swingT = -1; G.swung = false; G.res = null; G.timeScale = 1;
       if (pm) {
         G.makePitcher(G.player);
@@ -128,7 +129,7 @@
       }, 900);
     },
     stop: function () {
-      G.state = 'idle'; S.rainOff(); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
+      G.state = 'idle'; S.rainOff(); S.rushOff(); halo.visible = false; ball.visible = ballShadow.visible = ring.visible = reticle.visible = zoneFrame.visible = false; fireAura.material.opacity = 0;
       if (G.batter) { G.batter.dispose(); G.batter = null; }
       if (G.pitcherAv) { G.pitcherAv.dispose(); G.pitcherAv = null; }
     },
@@ -158,6 +159,7 @@
       if (k > 0) G.setAim(camera.position.x + tmp.x * k, camera.position.y + tmp.y * k);
     },
     action: function () { // the one "do it" input
+      if (G.state === 'party') { if (G.t > 1.5 && G.t < PARTY - 2.6) { G.t = PARTY - 2.6; S.rushLeave(); } return; } // skip the celebration
       if (G.state === 'hit' && G.hitT > 0.7) { G.hitT = Math.max(G.hitT, G.res.endT + 5); return; } // skip the replay
       if (G.mode === 'pitch') { if (G.state === 'pselect') G.pThrow(); else if (G.state === 'wind') G.pRelease(); return; }
       G.swing();
@@ -319,6 +321,7 @@
       // Ava: low liners get smashed like a serve.
       else if (mv === 'ace' && la < 0.35 && la > 0.07 && q > 0.5) { ev += 24; special = 'ace'; }
       else if (mv === 'dad') ev += 7;   // Coach Josh: dad strength
+      else if (mv === 'muscle' && G.hr >= 3) ev += 12;   // Kai: mega muscles
       G.pitchPos(G.contactAt, tmp);
       const vel = function () { return new V3(Math.sin(ph) * Math.cos(la) * ev, Math.sin(la) * ev, -Math.cos(ph) * Math.cos(la) * ev); };
       let v0 = vel(), res = simulate(tmp, v0, drag);
@@ -342,6 +345,13 @@
       BD.UI.pop(label, 'OUT ' + G.outs + ' OF ' + G.maxOuts, 'bad');
       BD.UI.hud(G);
     },
+    party: function () {
+      G.partyDue = false; G.partyQuiet = false; G.state = 'party'; G.t = 0; ball.visible = false;
+      const b = G.batter.root.position;
+      S.rush(b.x, b.z, PARTY); S.cheer(PARTY); S.fireworks(8); BD.Audio.cheer(true); BD.Audio.fanfare();
+      BD.UI.pop('THEY LOVE HIM!', 'THE FANS STORM THE FIELD', 'hr');
+      BD.Audio.say('The fans are storming the field for ' + G.player.first + '!');
+    },
     homer: function () {
       const r = G.res, dist = r.carry, mv = G.player.move ? G.player.move.id : '', fa = G.fireAt(), who = G.player.first.toUpperCase();
       G.hr++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
@@ -362,6 +372,10 @@
       if (mv === 'chomp' && G.hr % 3 === 0) { S.rain('chomp', true); later('🟡 POWER PELLET! CHOMP CHOMP'); }
       if (mv === 'beat' && G.hr % 3 === 0) { BD.Audio.boomBap(); later('🎧 ' + who + ' DROPS THE BEAT!'); }
       if (mv === 'grow' && G.batter.H < 1.3) { G.batter.setHeight(Math.min(1.3, G.batter.H + 0.07)); G.placeBatter(); if (G.hr % 2 === 1) later('📏 GROWTH SPURT!'); }
+      if (mv === 'muscle') {
+        if (G.hr === 3) { G.batter.setMuscle(1); BD.Audio.power(); BD.shake = 0.5; later('\uD83D\uDCAA MEGA MUSCLES!'); }
+        if (G.hr === 5) G.partyDue = true;   // the crowd comes for him once the ball has landed
+      }
       if (G.streak === fa) setTimeout(function () { BD.UI.toast(mv === 'berk' ? '🔥 BE LIKE BERK! DOUBLE POINTS' : '🔥 BELLES ARE ON FIRE! DOUBLE POINTS'); }, 900);
       if (G.streak === fa * 2) setTimeout(function () { BD.UI.toast('🔥🔥 UNSTOPPABLE! TRIPLE POINTS'); }, 900);
       // power-up meter: every third homer hands one over
@@ -413,6 +427,10 @@
           G.state = 'flight'; G.pitch.t = 0;
           BD.UI.pitchInfo(pm ? 'AT BAT: ' + G.cpuBatter.first.toUpperCase() : d.aim === 'manual' && !G.boss ? '' : G.pitch.name + '  •  ' + G.pitch.mph + ' MPH');
         }
+      } else if (G.state === 'party') { // the fans are on the field: he bounces with them, then everyone clears off
+        bat.root.position.y = G.t < PARTY - 2.6 ? Math.abs(Math.sin(G.t * 7)) * 0.9 : 0;
+        if (G.t > 3 && !G.partyQuiet) { G.partyQuiet = true; BD.UI.pop('', ''); }
+        if (G.t > PARTY) { bat.root.position.y = 0; BD.UI.pop('', ''); G.state = 'after'; G.t = 0; }
       } else if (G.state === 'bossdown') {
         if (G.t > 3.4) {
           BD.UI.pop('', '');
@@ -471,7 +489,7 @@
             G.out(label);
           }
         }
-        if (G.hitT > r.endT + (r.hr ? 2.3 : 1.0)) { G.state = 'after'; G.t = 0; if (r.hr && !G.bossBeaten) G.board(); }
+        if (G.hitT > r.endT + (r.hr ? 2.3 : 1.0)) { if (r.hr && !G.bossBeaten) G.board(); if (G.partyDue) G.party(); else { G.state = 'after'; G.t = 0; } }
       } else if (G.state === 'after') {
         if (G.t > (G.auto ? 0.3 : 1.0)) {
           BD.UI.pop('', '');
@@ -545,6 +563,9 @@
       } else if (G.state === 'over') {
         const a = G.t * 0.12;
         tmp.set(Math.sin(a) * 20, 13, 22 + Math.cos(a) * 5); tmp2.set(0, 22, -236); kPos = 1.2; kLook = 2; fov = G.baseFov;
+      } else if (G.state === 'party') { // high behind home: watch them come in, then settle on the mob
+        const b = G.batter.root.position, e = smooth(1.2, 4, G.t);
+        tmp.set(b.x + Math.sin(G.t * 0.35) * 6, 15 - 3 * e, b.z + 21); tmp2.set(b.x, 2.5, b.z - 4 - 70 * (1 - e)); kPos = 2.2; kLook = 3.5; fov = G.portrait ? 62 : 46;
       } else if (G.state === 'bossdown') {
         const a = G.t * 0.5;
         tmp.set(Math.sin(a) * 9, 5, -43 + 13 + Math.cos(a) * 3); tmp2.set(0, 3.4, -43); kPos = 3; kLook = 5; fov = 34;
