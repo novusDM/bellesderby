@@ -1,6 +1,7 @@
 // Texas Belles leaderboard: the rules, kept apart from where the scores are stored so they can be tested.
 // One list per board. A list holds the best score for each "initials + character" pair, highest first.
 export const BOARDS = ['rookie', 'allstar', 'legend', 'boss', 'pitch'];
+const ACCEPT = BOARDS.concat(['test']);   // 'test' takes posts but is never listed: a safe way to check the live site works
 const KEEP = 100, SHOW = 25;
 const LIMIT = { score: 500000, hr: 300, long: 900 };
 // three-letter combinations we will not put on a kids' scoreboard
@@ -24,7 +25,7 @@ export async function handle(req, store, opts) {
     // the site owner can take an entry down:  { admin: "<key>", remove: { board, tag, player? } }
     if (b.admin !== undefined) {
       const key = opts && opts.adminKey;
-      if (!key || b.admin !== key || !b.remove || BOARDS.indexOf(b.remove.board) < 0) return json({ error: 'not allowed' }, 403);
+      if (!key || b.admin !== key || !b.remove || ACCEPT.indexOf(b.remove.board) < 0) return json({ error: 'not allowed' }, 403);
       const data = (await store.get()) || {}, before = (data[b.remove.board] || []).length;
       data[b.remove.board] = (data[b.remove.board] || []).filter((e) => !(e.tag === b.remove.tag && (!b.remove.player || e.player === b.remove.player)));
       await store.set(data);
@@ -33,7 +34,7 @@ export async function handle(req, store, opts) {
 
     const tag = String(b.tag || '').toUpperCase(), player = String(b.player || '');
     const score = int(b.score, LIMIT.score), hr = int(b.hr, LIMIT.hr), long = int(b.long || 0, LIMIT.long);
-    if (BOARDS.indexOf(b.board) < 0 || !/^[a-z]{2,12}$/.test(player) || score === null || hr === null || long === null) return json({ error: 'bad entry' }, 400);
+    if (ACCEPT.indexOf(b.board) < 0 || !/^[a-z]{2,12}$/.test(player) || score === null || hr === null || long === null) return json({ error: 'bad entry' }, 400);
     if (!/^[A-Z0-9]{2,3}$/.test(tag)) return json({ error: 'initials', message: 'Use 2 or 3 letters or numbers.' }, 400);
     if (BLOCKED.indexOf(tag) >= 0) return json({ error: 'initials', message: 'Pick different initials.' }, 400);
     if (score <= 0) return json({ error: 'bad entry' }, 400);
