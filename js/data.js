@@ -80,10 +80,10 @@
   });
   BD.ROSTER.push(BD.BOSSES[0]);
 
-  // Kai: the littlest slugger. Red tee, stars-and-stripes bat, and the crowd's favourite.
+  // Kai: the littlest slugger. Mint tee with the charcoal team logo, stars-and-stripes bat, and the crowd's favourite.
   BD.ROSTER.push({ id: 'kai', first: 'Kai', last: '', back: 'KAI', num: 5, pos: 'LITTLE SLUGGER', bats: 'R', throws: 'R',
     big: '#1', bigLabel: 'FAN FAVOURITE', tag: 'Small Kid. Mega Muscles.',
-    skin: SKIN.fair, hair: '#cdb07a', hairStyle: 'short', eyes: '#6d8fa6', uniform: 'white', kit: 'kid', kitColor: '#e0261c', pantsColor: '#17181b', shorts: true,
+    skin: SKIN.fair, hair: '#cdb07a', hairStyle: 'short', eyes: '#6d8fa6', uniform: 'white', kit: 'kid', kitColor: BD.MINT, pantsColor: '#2b2c30', shorts: true,
     bat: '#ffffff', batArt: 'flag', batGrip: '#c8102e', gloves: null, build: { h: 0.68, head: 1.16 }, arsenal: null,
     move: { id: 'muscle', name: 'MEGA MUSCLES', desc: '3 homers in a round = mega muscles. Hit a 5th and the fans storm the field!' } });
 

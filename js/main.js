@@ -53,6 +53,7 @@
   }
   BD.getShow = function () { return show; }; // test hook
   BD.onPickPlayer = function () { if (mode === 'select') buildShow(); };
+  BD.onLogoReady = function () { BD.ROSTER.forEach(function (p) { if (p.kit === 'kid' && thumbR) { BD.makeThumb(p); UI.thumb(p); } }); }; // tees with the printed logo
   BD.onGear = function (p) { BD.makeThumb(p); UI.thumb(p); if (mode === 'select') buildShow(); };
 
   function setMode(m) {

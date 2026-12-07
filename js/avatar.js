@@ -34,9 +34,25 @@
   }
   function canvasTex(c) { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
 
+  // The team logo as a one-colour charcoal stamp, for printed tees. It loads a moment after the page does,
+  // so anything drawn before then is finished off (and its texture refreshed) once it arrives.
+  let logoStamp = null;
+  const logoWaiters = [];
+  (function () {
+    const im = new Image();
+    im.onload = function () {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, 256, 256);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = BD.CHAR; g.fillRect(0, 0, 256, 256);
+      logoStamp = c; logoWaiters.splice(0).forEach(function (f) { f(); });
+      if (BD.onLogoReady) BD.onLogoReady();
+    };
+    im.src = BD.LOGO.white;
+  })();
   function jerseyTexture(p, U, mirror) {
     const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
+    let stamp = null;
     if (mirror) { g.translate(W, 0); g.scale(-1, 1); }
     g.fillStyle = p.kit ? p.kitColor : p.shirt ? '#f8f8f6' : U.jersey; g.fillRect(0, 0, W, H);
     if (p.kit) { /* plain */ } else if (!p.shirt) {
@@ -56,9 +72,9 @@
     if (p.kit === 'coach') { // black sleeveless hoodie with the diamond logo
       [0, W].forEach(function (x) { g.save(); g.translate(x, 112); g.rotate(Math.PI / 4); g.strokeStyle = BD.MINT; g.lineWidth = 5; g.strokeRect(-40, -40, 80, 80); g.restore(); text('BELLES', x, 112, 26, 92, '#ffffff', null); });
       text('COACH', W / 2, 66, 30, 150, '#ffffff', null); text('JOSH', W / 2, 142, 70, 150, BD.MINT, null);
-    } else if (p.kit === 'kid') { // red tee: name on the front, name and number on the back
-      [0, W].forEach(function (x) { text(BD.jerseyName(p), x, 104, 64, 150, '#ffffff', '#7d0f0a'); text('\u2605 ' + p.num + ' \u2605', x, 166, 34, 120, '#ffffff', null); });
-      text(BD.jerseyName(p), W / 2, 64, 40, 150, '#ffffff', null); text(String(p.num), W / 2, 158, 116, 150, '#ffffff', '#7d0f0a');
+    } else if (p.kit === 'kid') { // mint tee: charcoal team logo on the chest, name and number on the back
+      stamp = function () { [0, W].forEach(function (x) { g.drawImage(logoStamp, x - 70, 34, 140, 166); }); };
+      text(BD.jerseyName(p), W / 2, 64, 40, 150, BD.CHAR, null); text(String(p.num), W / 2, 158, 116, 150, BD.CHAR, null);
     } else if (p.kit === 'texas') { // burnt orange, white lettering
       [0, W].forEach(function (x) { text('TEXAS', x, 96, 50, 150, '#ffffff', '#7a3600'); text(String(p.num), x, 162, 46, 70, '#ffffff', '#7a3600'); });
       text(BD.jerseyName(p), W / 2, 62, 34, 150, '#ffffff', null); text(String(p.num), W / 2, 158, 120, 150, '#ffffff', '#7a3600');
@@ -74,7 +90,9 @@
       text(String(p.num), W / 2, 158, 120, 150, U.letters, U.edge);
     }
     if (p.dirty) dirt(g, W, H, 46);
-    return canvasTex(c);
+    const t = canvasTex(c);
+    if (stamp) { if (logoStamp) stamp(); else logoWaiters.push(function () { stamp(); t.needsUpdate = true; }); }
+    return t;
   }
   function dirt(g, W, H, n) { // brown smears from sliding
     g.setTransform(1, 0, 0, 1, 0, 0);
